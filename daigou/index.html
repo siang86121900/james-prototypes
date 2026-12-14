@@ -1,0 +1,768 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>GoGo 代購員工具</title>
+<style>
+:root{--blue:#2563eb;--ink:#15243c;--muted:#53647c;--line:#dce5f0;--paper:#f3f6fb;--pale:#eaf1ff;--white:#fff;font:16px/1.55 system-ui,-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;color:var(--ink);background:var(--paper)}
+*{box-sizing:border-box}
+body{margin:0}
+button,input,select,textarea{font:inherit}
+button,a,input,select,textarea{touch-action:manipulation}
+button{cursor:pointer}
+button:disabled{cursor:default}
+:focus-visible{outline:3px solid #1747b4;outline-offset:3px}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(27px,4vw,38px);line-height:1.2;letter-spacing:-.035em}
+h2{font-size:20px;line-height:1.35}
+h3{font-size:16px}
+small,.secondary{color:var(--muted);font-size:14px}
+svg.icon{width:20px;height:20px;flex:none;vertical-align:middle}
+.top{height:72px;background:var(--white);border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 30px;gap:12px}
+.brand{display:inline-flex;gap:10px;align-items:center;text-decoration:none;color:var(--ink);min-height:44px}
+.brand strong{font-size:26px;letter-spacing:-.075em}
+.brand .brand-label{border-left:1px solid var(--line);padding-left:12px;color:var(--muted);font-size:14px;letter-spacing:.02em}
+.mark{background:var(--blue);color:white;width:36px;height:36px;border-radius:11px;display:grid;place-items:center}
+.switch{display:flex;gap:3px;background:var(--paper);border:1px solid var(--line);padding:3px;border-radius:11px}
+.switch button{border:0;background:none;color:var(--muted);padding:0 12px;min-height:44px;border-radius:8px;font-size:14px;font-weight:700;white-space:nowrap}
+.switch button[aria-pressed=true]{background:white;color:#1749b7;box-shadow:0 1px 3px #1a32591c}
+.shell{display:grid;grid-template-columns:224px minmax(0,1fr);min-height:calc(100dvh - 72px)}
+.rail{background:white;border-right:1px solid var(--line);display:flex;flex-direction:column;justify-content:space-between;gap:24px;padding:26px 16px 19px}
+.rail nav{display:grid;gap:5px}
+.nav{width:100%;display:flex;align-items:center;gap:12px;min-height:46px;padding:0 12px;background:none;border:0;border-radius:9px;color:var(--muted);font-weight:650;text-align:left;white-space:nowrap}
+.nav[aria-current=page]{background:var(--pale);color:#1749b7}
+.nav:hover{background:var(--paper)}
+.rail-note{display:flex;align-items:center;gap:8px;padding:12px 8px 0;border-top:1px solid var(--line);color:var(--muted);font-size:13px}
+main{width:100%;min-width:0;max-width:1280px;margin-inline:auto;padding:29px 32px 44px;overflow-wrap:anywhere}
+.page-title,.section-head,.order-top,.actions{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.page-title{margin-bottom:20px}
+.page-title p{margin-top:6px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:8px 14px;border:1px solid #c6d4e6;border-radius:9px;background:white;color:#233c60;font-weight:700;text-decoration:none;font-size:14px;text-align:center}
+.btn:hover{background:var(--pale)}
+.btn.primary{background:var(--blue);border-color:var(--blue);color:white}
+.btn.primary:hover{background:#174ac2}
+.btn:disabled{opacity:.65}
+.trip{display:grid;grid-template-columns:minmax(0,1fr) 228px;align-items:center;min-height:162px;overflow:hidden;background:#123576;color:white;border-radius:15px;margin-bottom:16px}
+.trip-copy{padding:24px 26px}
+.trip small{color:#d7e7ff}
+.trip h2{font-size:clamp(25px,4vw,34px);margin:5px 0}
+.trip-art{width:100%;height:auto}
+.metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:#fff;border:1px solid var(--line);border-radius:13px;margin-bottom:20px}
+.metric{padding:16px 18px;min-width:0}
+.metric+.metric{border-left:1px solid var(--line)}
+.metric span{display:flex;align-items:center;gap:7px;color:var(--muted);font-size:14px}
+.metric .icon{color:var(--blue)}
+.metric strong{display:block;font-size:clamp(19px,2.7vw,29px);letter-spacing:-.05em;font-variant-numeric:tabular-nums;margin-top:4px}
+.panel{background:white;border:1px solid var(--line);border-radius:13px;padding:20px;min-width:0}
+.list-panel{padding:0}
+.section-head{padding:16px 20px;border-bottom:1px solid var(--line)}
+.rows{list-style:none;padding:0;margin:0}
+.rows li+li{border-top:1px solid var(--line)}
+.order-row{display:grid;grid-template-columns:minmax(0,1fr) auto 20px;align-items:center;gap:14px;width:100%;padding:12px 20px;border:0;background:white;color:var(--ink);text-align:left;min-height:64px;border-radius:12px}
+.order-row:hover{background:#f5f8ff}
+.order-name{display:flex;align-items:center;gap:12px;min-width:0}
+.order-name small{display:block}
+.item-icon{display:grid;place-items:center;width:38px;height:38px;border-radius:9px;background:var(--pale);color:#1d56d6;flex:none}
+.badge{display:inline-flex;align-items:center;gap:6px;max-width:100%;padding:4px 9px;border-radius:6px;background:var(--pale);color:#1849ad;font-size:13px;font-weight:700}
+.badge:before{content:"";width:6px;height:6px;flex:none;border-radius:50%;background:currentColor}
+.badge.amber{background:#fff2d7;color:#875100}
+.badge.green{background:#e4f6ed;color:#186745}
+.detail{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);align-items:start;gap:16px}
+.detail>div{display:grid;gap:16px;min-width:0}
+.back{margin-bottom:13px}
+.summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:14px}
+.summary span{display:block}
+.track{list-style:none;padding:0;margin:15px 0 0}
+.track li{position:relative;display:grid;grid-template-columns:32px 1fr;gap:12px;min-height:62px}
+.track li:not(:last-child):before{content:"";position:absolute;left:15px;top:29px;bottom:0;width:2px;background:#dce6f8}
+.track .step-icon{position:relative;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:#edf2f9;color:#576883;font-weight:700;font-size:13px}
+.track .done .step-icon{background:#e1edff;color:#1648b5}
+.track .current .step-icon{background:var(--blue);color:white}
+.track .step-content{padding:4px 0 14px}
+.track h3{margin-bottom:2px}
+.track li:not(.done) h3{color:#54647c}
+.receipt{display:inline-flex;align-items:center;gap:7px;background:#f1f6ff;border:1px dashed #85a5df;border-radius:8px;color:#254878;padding:8px 10px;margin-top:6px;font-size:13px}
+.stack{display:grid;gap:13px}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:13px}
+.fields .wide{grid-column:1/-1}
+label{display:grid;gap:5px;font-size:14px;font-weight:650;min-width:0}
+input,select,textarea{width:100%;min-width:0;min-height:44px;padding:8px 10px;border:1px solid #bac9dc;border-radius:8px;background:white;color:var(--ink);font-size:16px}
+textarea{resize:vertical}
+.price{display:grid;gap:5px}
+.price div{display:flex;justify-content:space-between;gap:8px}
+.price div:last-child{margin-top:5px;padding-top:8px;border-top:1px solid var(--line);font-weight:800}
+.notice{padding:12px;border-radius:8px;background:var(--pale);color:#204680;font-size:14px}
+.copy-line{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+.form-panel{max-width:690px}
+.standalone{max-width:1080px}
+.empty{padding:20px}
+.ledger{padding:14px 20px;display:grid;grid-template-columns:minmax(0,1.4fr) repeat(3,minmax(0,1fr)) auto;gap:12px;align-items:center}
+.shipping{padding:14px 20px;display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) auto;gap:12px;align-items:center}
+.ledger small,.shipping small{display:block}
+.ledger strong,.shipping strong{font-size:14px}
+.group-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.group-meta{display:flex;flex-wrap:wrap;gap:6px 16px;color:var(--muted);font-size:14px}
+.group-meta .icon{width:17px;height:17px;margin-right:5px;color:var(--blue)}
+.group-items{list-style:none;padding:0;margin:0}
+.group-items li,.product-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,auto);align-items:center;gap:10px;padding-block:8px;border-top:1px solid var(--line)}
+.group-items li>strong{text-align:right}
+.group-items small{display:block}
+.product-row{grid-template-columns:minmax(0,1fr) minmax(0,110px) auto}
+.product-row>label{margin:0}
+.product-row [hidden]{display:none}
+.product-qty{grid-template-columns:minmax(0,1fr) 90px}
+.product-qty input{text-align:right}
+.order-products{padding-top:4px}
+.fields input[type=date]{display:block}
+dialog{max-width:min(420px,calc(100% - 28px));border:1px solid var(--line);border-radius:13px;padding:20px;color:var(--ink)}
+dialog::backdrop{background:#14264378}
+#toast{position:fixed;z-index:2;bottom:18px;right:18px;max-width:calc(100% - 36px);padding:12px 16px;border-radius:9px;background:#152b4d;color:white;box-shadow:0 3px 12px #152b4d25;font-size:14px}
+#toast:empty{display:none}
+@media(max-width:959px){
+ .shell{display:block}
+ .rail{padding:5px 15px;border-right:0;border-bottom:1px solid var(--line)}
+ .rail nav{grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
+ .rail nav.buyer-nav{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .nav{justify-content:center;gap:6px;padding:0 5px;font-size:14px}
+ .rail-note{display:none}
+ main{padding:24px 20px 36px}
+}
+@media(max-width:599px){
+ .top{height:63px;padding:0 14px}
+ .brand{gap:7px}
+ .brand strong{font-size:24px}
+ .brand .brand-label{display:none}
+ .rail{padding:4px 10px}
+ .rail nav{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .nav{flex-direction:column;gap:2px;min-height:54px;font-size:12px}
+ .nav .icon{width:17px;height:17px}
+ main{padding:20px 14px 32px}
+ .page-title{gap:10px;margin-bottom:15px}
+ .page-title .btn{width:100%}
+ .trip{grid-template-columns:minmax(0,1fr) 112px;min-height:116px;margin-bottom:12px}
+ .trip-copy{padding:14px 0 14px 15px}
+ .metrics{grid-template-columns:1fr;margin-bottom:15px}
+ .metric{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 13px;min-height:45px}
+ .metric+.metric{border-left:0;border-top:1px solid var(--line)}
+ .metric strong{margin:0}
+ .panel,.section-head{padding:14px}
+ .list-panel{padding:0}
+ .order-row{padding:9px 12px;gap:8px;grid-template-columns:minmax(0,1fr) auto 16px}
+ .order-name{gap:8px}
+ .order-name strong{font-size:14px}
+ .order-name small{font-size:12px}
+ .item-icon{width:30px;height:34px}
+ .order-row>.icon{width:16px}
+ .detail{grid-template-columns:1fr;gap:12px}
+ .detail>div{gap:12px}
+ .summary{gap:8px}
+ .ledger,.shipping{grid-template-columns:repeat(3,minmax(0,1fr));padding:12px;gap:8px}
+ .ledger>div:first-child,.shipping>div:first-child{grid-column:1/-1}
+ .ledger>.actions{grid-column:1/-1;justify-self:start}
+ .shipping>.badge{justify-self:start;grid-column:span 2}
+ .group-grid{grid-template-columns:1fr;gap:12px}
+ .product-row:not(.product-qty)>label:first-child{grid-column:1/-1}
+ .product-row:not(.product-qty){grid-template-columns:minmax(0,1fr) auto}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="#agent/home" aria-label="GoGo 首頁"><span class="mark" id="brand-icon"></span><strong>GoGo</strong><span class="brand-label">代購員工具</span></a>
+  <div class="switch" aria-label="切換視角"><button data-action="role" data-role="agent">代購員</button><button data-action="role" data-role="buyer">買家</button></div>
+</header>
+<div class="shell" id="shell"><aside class="rail" id="rail"></aside><main id="main" tabindex="-1"></main></div>
+<dialog id="dialog"></dialog>
+<div id="toast" role="status"></div>
+<script>
+'use strict';
+const paths = {
+  plane:'<path d="m3 11 18-7-7 17-3-7-8-3Zm8 3 5-5"/>',
+  home:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
+  box:'<path d="m3 7 9-4 9 4v10l-9 4-9-4V7Zm0 0 9 4 9-4m-9 4v10m-5-16 9 4"/>',
+  link:'<path d="M10 13a4 4 0 0 0 6 0l4-4a4 4 0 0 0-6-6l-2 2m2 6a4 4 0 0 0-6 0l-4 4a4 4 0 0 0 6 6l2-2"/>',
+  wallet:'<path d="M21 8H5a2 2 0 0 1 0-4h13m3 4v12H5a2 2 0 0 1-2-2V6m18 6h-6v4h6"/>',
+  chart:'<path d="M3 3v17h18M7 15l5-5 4 2 5-6"/>',
+  truck:'<path d="M2 5h13v12H2zM15 9h4l3 4v4h-7"/><circle cx="6" cy="18" r="2" fill="white"/><circle cx="18" cy="18" r="2" fill="white"/>',
+  next:'<path d="m9 6 6 6-6 6"/>',
+  back:'<path d="m15 6-6 6 6 6"/>',
+  plus:'<path d="M12 5v14M5 12h14"/>',
+  check:'<path d="m5 12 4 4L19 6"/>',
+  receipt:'<path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3Zm3 5h6m-6 4h6"/>',
+  pin:'<path d="M20 10c0 6-8 11-8 11S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/>',
+  search:'<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/>',
+  calendar:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18"/>',
+  clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  people:'<circle cx="9" cy="8" r="3"/><path d="M2 20v-2a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v2M16 5a3 3 0 0 1 0 6m2 3a4 4 0 0 1 4 4v2"/>',
+  copy:'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 4H6a2 2 0 0 0-2 2v10"/>'
+};
+const icon = name => `<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[name]}</svg>`;
+const steps = ['已接單','已購買','帶回台灣','已寄出超商','已取貨'];
+const nextLabels = ['標記已購買','標記帶回台灣','登記超商寄件','標記已取貨'];
+const stores = ['7-ELEVEN','全家','萊爾富','OK 超商'];
+const month = '2026-12';
+const sampleTime = n => `2026-12-${n}T10:00:00+08:00`;
+const dateLabel = new Intl.DateTimeFormat('zh-TW',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false,timeZone:'Asia/Taipei'});
+const taipeiDay = new Intl.DateTimeFormat('sv-SE',{dateStyle:'short',timeZone:'Asia/Taipei'});
+const money = n => 'NT$ ' + new Intl.NumberFormat('zh-TW').format(n);
+const clean = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const totals = (quote, qty) => {
+  const goods = quote.groupGoods ?? Math.round(quote.local * qty * quote.rate);
+  const fee = Math.round(goods * quote.percent / 100);
+  const cost = goods + quote.international + quote.store;
+  return {goods, fee, cost, total:cost + fee + quote.adjustment};
+};
+const quoteDefaults = {local:0,rate:.218,percent:15,international:0,store:60,adjustment:0};
+function seed(){
+  const make = (id, item, buyer, store, stage, local, international, days, paid=false, tracking='') => ({
+    id,item,buyer,store,stage,qty:1,month,paid,tracking, receipt:stage >= 1, details:'', budget:0,
+    quote:{...quoteDefaults,local,international}, times:days.map(sampleTime)
+  });
+  return [
+    make('GG-0104','抹茶夾心餅乾','周小姐','7-ELEVEN',1,2400,120,[20,21]),
+    make('GG-0103','木質香氛護手霜','陳小姐','全家',3,3200,160,[20,21,26,27],true,'GG2412270316'),
+    make('GG-0102','輕量折疊購物袋','林先生','7-ELEVEN',0,1800,80,[21]),
+    make('GG-0101','手沖咖啡濾杯','王小姐','全家',4,4200,180,[20,21,26,27,29],true,'GG2412270128')
+  ];
+}
+function seedGroups(){
+  const today = Date.parse(taipeiDay.format(new Date()));
+  const day = offset => new Date(today + offset * 86400000).toISOString().slice(0,10);
+  const make = (id,place,start,end,deadline,capacity,items) => ({
+    id,place,start:day(start),end:day(end),deadline:day(deadline),capacity,
+    items:items.map(([name,price]) => ({name,price})),closed:false
+  });
+  return [
+    make('TG-0001','日本・東京',6,12,4,8,[['抹茶夾心餅乾',360],['輕量折疊購物袋',420],['柚子護手霜',510],['焙茶茶包',280]]),
+    make('TG-0002','韓國・首爾',25,29,22,6,[['海苔脆片',230],['保濕面膜組',580],['帆布小包',450]]),
+    make('TG-0003','日本・大阪',-3,1,-5,5,[['焦糖奶油餅乾',390],['隨身餐具組',330],['玄米茶包',260]])
+  ];
+}
+const key = 'gogo-3275-v2';
+function readState(){
+  try {
+    const value = JSON.parse(localStorage.getItem(key));
+    return Array.isArray(value?.orders) && Array.isArray(value?.groups) ? value : null;
+  }
+  catch { return null; }
+}
+const initialState = readState();
+let orders = initialState?.orders ?? seed();
+let groups = initialState?.groups ?? seedGroups();
+let toastTimer;
+function notify(message){
+  const toast = document.querySelector('#toast');
+  toast.textContent = message;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { toast.textContent = ''; },3800);
+}
+function save(){
+  try { localStorage.setItem(key,JSON.stringify({orders,groups})); return true; }
+  catch { return false; }
+}
+function changed(message){
+  const persisted = save();
+  render();
+  notify(persisted ? message : message + '。此瀏覽器僅保留本次開啟的資料。');
+}
+const routes = {
+  agent:{home:['總覽','home'],orders:['訂單','box'],link:['接單表單','link'],groups:['開團','plus'],ledger:['記帳','wallet'],shipping:['物流','truck']},
+  buyer:{orders:['我的訂單','box'],request:['填寫需求','plus'],groups:['找團','search']}
+};
+const orderId = id => orders.find(order => order.id === id);
+const groupId = id => groups.find(group => group.id === id);
+function nextId(prefix,records,minimum=0){
+  const seq = records.reduce((max,record) => Math.max(max,Number(record.id.slice(3))),minimum);
+  return prefix + String(seq+1).padStart(4,'0');
+}
+function route(){
+  const [role,page,id] = location.hash.slice(1).split('/');
+  const side = role === 'buyer' ? 'buyer' : 'agent';
+  const validPage = Object.hasOwn(routes[side], page) || page === 'order' || page === 'group' || (side === 'agent' && page === 'new-group');
+  return {side,page:validPage ? page : side === 'agent' ? 'home' : 'orders',id};
+}
+function go(side,page,id){
+  const hash = '#' + [side,page,id].filter(Boolean).join('/');
+  if (location.hash === hash) render();
+  else location.hash = hash;
+}
+function button(label,action,{glyph,primary=false,extra=''}={}){
+  return `<button type="button" class="btn${primary?' primary':''}" data-action="${action}" ${extra}>${glyph?icon(glyph):''}${label}</button>`;
+}
+const heading = (title,detail='',action='') => `<div class="page-title"><div><h1>${title}</h1>${detail?`<p class="secondary">${detail}</p>`:''}</div>${action}</div>`;
+function badge(order){
+  const stage = order.stage;
+  const name = stage < 0 ? (stage === -2 ? '待報價' : '待確認報價') : steps[stage];
+  const color = stage < 0 ? ' amber' : stage === 4 ? ' green' : '';
+  return `<span class="badge${color}">${name}</span>`;
+}
+function metric(label,value,glyph){
+  return `<div class="metric"><span>${icon(glyph)}${label}</span><strong>${value}</strong></div>`;
+}
+function monthSummary(){
+  const current = orders.filter(order => order.month === month && order.stage >= 0);
+  return current.reduce((sum,order) => {
+    const {cost,total} = totals(order.quote,order.qty);
+    if (order.stage >= 1) sum.cost += cost;
+    if (order.paid) {
+      sum.received += total;
+      sum.profit += total - cost;
+    } else {
+      sum.due += total;
+    }
+    return sum;
+  },{cost:0,received:0,due:0,profit:0});
+}
+function row(order,side){
+  return `<li><button class="order-row" data-action="open" data-id="${order.id}">
+    <span class="order-name"><span class="item-icon">${icon('box')}</span><span><strong>${clean(order.item)}</strong><small>${order.id} · ${side==='agent'?clean(order.buyer):clean(order.store)}</small></span></span>${badge(order)}${icon('next')}
+  </button></li>`;
+}
+function orderList(list,side,title,action=''){
+  return `<section class="panel list-panel"><div class="section-head"><h2>${title}</h2>${action}</div>
+    ${list.length ? `<ul class="rows">${list.map(order => row(order,side)).join('')}</ul>` : '<p class="empty secondary">目前沒有符合的訂單。</p>'}</section>`;
+}
+const tripArt = `<svg class="trip-art" viewBox="0 0 228 160" aria-hidden="true">
+  <path d="M52 0v160" fill="none" stroke="#7da5f6" stroke-opacity=".5" stroke-dasharray="4 5"/>
+  <path d="M85 122 195 33M73 108l104-84M103 137l113-91" stroke="#7296dd" opacity=".23"/>
+  <path d="M98 107c11-47 44-68 91-54" fill="none" stroke="#a9c7ff" stroke-width="2" stroke-dasharray="4 5"/>
+  <circle cx="98" cy="107" r="6" fill="#86adff"/><circle cx="189" cy="53" r="7" fill="#fff"/>
+  <path d="m129 71 39-19-13 38-8-15-18-4Zm18 4 10-11" fill="#3170f2" stroke="#fff" stroke-width="2" stroke-linejoin="round"/>
+</svg>`;
+function home(){
+  const inProgress = orders.filter(order => order.stage >= 0 && order.stage < 4).length;
+  const summary = monthSummary();
+  return heading('行程總覽','查看這趟代購的訂單、收款和出貨進度。',button('接單表單','navigate',{glyph:'link',primary:true,extra:'data-page="link"'})) +
+    `<section class="trip"><div class="trip-copy"><small>本趟行程</small><h2>日本・東京</h2><small>${icon('pin')} 12/20 – 12/26</small></div>${tripArt}</section>
+    <section class="metrics" aria-label="營運摘要">
+    ${metric('進行中訂單',inProgress+' 筆','box')}${metric('待收款',money(summary.due),'wallet')}${metric('本月利潤',money(summary.profit),'chart')}
+    </section>` + orderList(orders.slice(0,4),'agent','近期訂單',button('查看全部','navigate',{extra:'data-page="orders"'}));
+}
+function ordersPage(side){
+  const buyer = side === 'buyer';
+  return heading(buyer?'我的訂單':'訂單管理',buyer?'查看報價與超商取貨進度。':'從買家需求、報價到超商取貨。',button(buyer?'填寫需求':'接單表單','navigate',{glyph:buyer?'plus':'link',primary:true,extra:`data-page="${buyer?'request':'link'}"`})) +
+    orderList(orders,side,buyer?'全部需求與訂單':'全部訂單');
+}
+function linkPage(){
+  const href = new URL('#buyer/request',location.href).href;
+  return heading('接單表單','讓買家留下想買的商品與取貨偏好。') +
+    `<section class="panel form-panel stack"><h2>買家需求單連結</h2>
+    <div class="copy-line"><input id="request-link" value="${clean(href)}" readonly aria-label="買家需求單網址">${button('複製','copy',{glyph:'copy'})}</div>
+    <p class="secondary">離線示範使用同一份 HTML。在此裝置開啟連結即可切換買家視角。</p>
+    <div class="actions">${button('開啟買家需求單','navigate',{primary:true,glyph:'next',extra:'data-page="request" data-side="buyer"'})}</div></section>`;
+}
+function requestPage(){
+  return heading('填寫代購需求','東京 12/20 – 12/26') +
+    `<form class="panel form-panel stack" id="request">
+    <div class="fields">
+    <label class="wide">商品名稱<input name="item" required maxlength="100" placeholder="例：抹茶夾心餅乾"></label>
+    <label class="wide">商品網址或照片描述<textarea name="details" required maxlength="600" rows="3" placeholder="貼上商品網址，或描述照片裡的款式、顏色和包裝"></textarea></label>
+    <label>數量<input name="qty" required type="number" min="1" max="999" value="1"></label>
+    <label>總預算（NT$）<input name="budget" required type="number" min="1" max="99999999" placeholder="例：1200"></label>
+    <label>取貨超商<select name="store">${stores.map(store => `<option>${store}</option>`).join('')}</select></label>
+    <label>取貨門市（選填）<input name="branch" maxlength="80" placeholder="例：台北中山門市"></label>
+    <label class="wide">稱呼（選填）<input name="buyer" maxlength="60" placeholder="例：周小姐"></label>
+    </div><div class="actions"><button class="btn primary" type="submit">送出代購需求</button></div></form>`;
+}
+const groupOrders = group => orders.filter(order => order.groupId === group.id);
+const remaining = group => Math.max(0,group.capacity-groupOrders(group).length);
+const closesAt = group => Date.parse(group.deadline+'T00:00:00+08:00')+86400000;
+function groupStatus(group){
+  if (group.closed) return '已關團';
+  if (Date.now() >= closesAt(group)) return '已截止';
+  return remaining(group) ? '開放中' : '名額已滿';
+}
+function countdown(group){
+  const minutes = Math.max(0,Math.ceil((closesAt(group)-Date.now())/60000));
+  const hours = Math.floor(minutes/60);
+  if (hours >= 24) return Math.floor(hours/24)+' 天 '+hours%24+' 小時';
+  return hours ? hours+' 小時 '+minutes%60+' 分鐘' : minutes+' 分鐘';
+}
+const shortDay = day => new Date(day+'T00:00:00+08:00').toLocaleDateString('zh-TW',{month:'numeric',day:'numeric',timeZone:'Asia/Taipei'});
+function groupMeta(group,side){
+  const status = groupStatus(group);
+  return `<div class="group-meta">
+    <span>${icon('calendar')}${shortDay(group.start)} – ${shortDay(group.end)}</span>
+    <span>${icon('clock')}截止 ${shortDay(group.deadline)}${status==='開放中'?` · 剩 <span data-countdown="${group.id}">${countdown(group)}</span>`:''}</span>
+    <span>${icon('people')}${side==='agent'?`已跟團 ${groupOrders(group).length}／${group.capacity} 人 · `:''}剩餘 ${remaining(group)} 名</span>
+    </div>`;
+}
+function productList(items){
+  return `<ul class="group-items">${items.map(item => `<li><span>${clean(item.name)}${item.qty?`<small>${money(item.price)} × ${item.qty} 件</small>`:''}</span><strong>${money(item.price*(item.qty ?? 1))}</strong></li>`).join('')}</ul>`;
+}
+function groupsPage(side){
+  const agent = side === 'agent';
+  const list = agent ? groups : groups.filter(group => groupStatus(group)==='開放中');
+  const action = agent ? button('新增團購','navigate',{glyph:'plus',primary:true,extra:'data-page="new-group"'}) : '';
+  return heading(agent?'開團':'找團',agent?'管理我的團購與跟團名單。':'選擇行程與商品，使用團購價直接下單。',action) +
+    (list.length ? `<div class="group-grid">${list.map(group => `<section class="panel stack">
+      <div class="order-top"><h2>${clean(group.place)}</h2><span class="badge ${groupStatus(group)==='開放中'?'green':'amber'}">${groupStatus(group)}</span></div>
+      ${groupMeta(group,side)}${productList(group.items)}
+      <div class="actions">${button(agent?'管理團購':'選購商品','open-group',{glyph:'next',primary:!agent,extra:`data-id="${group.id}"`})}</div>
+    </section>`).join('')}</div>` : '<p class="panel secondary">目前沒有開放中的團購。</p>');
+}
+function productRow(){
+  return `<div class="product-row">
+    <label>商品名稱<input name="product" required maxlength="100" placeholder="例：抹茶夾心餅乾"></label>
+    <label>單價（NT$）<input name="unit-price" required type="number" min="1" max="99999999"></label>
+    ${button('移除','remove-product',{extra:'hidden'})}
+    </div>`;
+}
+function newGroupPage(){
+  return `<div class="back">${button('返回開團','navigate',{glyph:'back',extra:'data-page="groups"'})}</div>` +
+    heading('新增團購') +
+    `<form class="panel form-panel stack" id="create-group">
+      <div class="fields">
+        <label class="wide">行程地點<input name="place" required maxlength="100" placeholder="例：日本・東京"></label>
+        <label>出發日<input name="start" type="date" required></label>
+        <label>回程日<input name="end" type="date" required></label>
+        <label>截止日（台灣時間）<input name="deadline" type="date" min="${taipeiDay.format(new Date())}" required></label>
+        <label>跟團名額<input name="capacity" type="number" min="1" max="999" required></label>
+      </div>
+      <h2>團購商品</h2><p class="secondary">以台幣填寫買家實付單價，運費如需收取請計入。</p>
+      <div id="product-rows">${productRow()}</div>
+      <div class="actions">${button('新增商品','add-product',{glyph:'plus'})}<button class="btn primary" type="submit">${icon('check')}發布團購</button></div>
+    </form>`;
+}
+function groupPage(group,side){
+  const agent = side === 'agent';
+  const back = `<div class="back">${button(agent?'返回開團':'返回找團','navigate',{glyph:'back',extra:'data-page="groups"'})}</div>`;
+  if (!group) return back + heading('找不到這個團購');
+  const status = groupStatus(group);
+  const meta = `<section class="panel stack"><div class="order-top"><h2>行程與截止資訊</h2><span class="badge ${status==='開放中'?'green':'amber'}">${status}</span></div>${groupMeta(group,side)}</section>`;
+  let detail;
+  if (agent){
+    const close = !group.closed && Date.now() < closesAt(group) ?
+      `<div class="actions">${button('關團','review-close-group',{glyph:'check'})}</div>` : '';
+    detail = `<div class="detail"><div>${meta}<section class="panel stack"><h2>團購商品</h2>${productList(group.items)}${close}</section></div><div>${orderList(groupOrders(group),side,'跟團名單')}</div></div>`;
+  } else if (status==='開放中'){
+    const fields = group.items.map(item => `<label class="product-row product-qty"><span>${clean(item.name)}<br><small>單價 ${money(item.price)}</small></span><input aria-label="${clean(item.name)}數量" type="number" name="quantity" min="0" max="999" required value="0"></label>`).join('');
+    detail = `<div class="detail"><div>${meta}<form class="panel stack" id="join-group">
+      <h2>選擇商品與數量</h2><div>${fields}</div>
+      <div class="fields">
+        <label class="wide">稱呼<input name="buyer" maxlength="60" required></label>
+        <label>取貨超商<select name="store">${stores.map(store => `<option>${store}</option>`).join('')}</select></label>
+        <label>取貨門市（選填）<input name="branch" maxlength="80"></label>
+      </div>
+      <div class="price" id="group-preview" aria-live="polite"><div><span>團購合計</span><strong>${money(0)}</strong></div></div>
+      <div class="actions"><button class="btn primary" type="submit">${icon('check')}確認跟團下單</button></div>
+      </form></div></div>`;
+  } else {
+    detail = `<div class="stack">${meta}<p class="notice">這團${status}，請回找團查看其他行程。</p><section class="panel stack"><h2>團購商品</h2>${productList(group.items)}</section></div>`;
+  }
+  return back + heading(clean(group.place)) + detail;
+}
+function price(quote,qty){
+  const amount = totals(quote,qty);
+  const lines = quote.groupGoods !== undefined ? [['團購商品',amount.goods],['報價合計',amount.total]] :
+    [['商品折合台幣',amount.goods],['代購費',amount.fee],['國際運費',quote.international],['超商運費',quote.store],['報價調整',quote.adjustment],['報價合計',amount.total]];
+  return lines.map(([label,value]) => `<div><span>${label}</span><strong>${money(value)}</strong></div>`).join('');
+}
+function quoteEditor(order){
+  const quote = order.quote ?? quoteDefaults;
+  const fields = [
+    ['local','當地單價（日圓）','1','0','99999999'],
+    ['rate','匯率（台幣／日圓）','0.0001','0.0001','999'],
+    ['percent','代購費（%）','0.1','0','1000'],
+    ['international','國際運費（NT$）','1','0','99999999'],
+    ['store','超商運費（NT$）','1','0','99999999'],
+    ['adjustment','報價調整（NT$）','1','-99999999','99999999']
+  ];
+  return `<form class="panel stack" id="quote" data-qty="${order.qty}"><h2>${order.stage===-2?'自動報價':'調整報價'}</h2>
+    <div class="fields">${fields.map(([name,label,step,min,max]) => `<label>${label}<input required type="number" name="${name}" step="${step}" min="${min}" max="${max}" value="${quote[name]}"></label>`).join('')}</div>
+    <div class="price" id="quote-preview" aria-live="polite">${price(quote,order.qty)}</div>
+    <div class="actions"><button class="btn primary" type="submit">${order.stage===-2?'送出報價':'更新報價'}</button></div></form>`;
+}
+function timeline(order){
+  return `<section class="panel"><h2>進度時間軸</h2>
+    <ol class="track">${steps.map((step,index) => {
+      const done = index <= order.stage;
+      const current = index === order.stage;
+      const details = done && index === 1 && order.receipt ? `<div class="receipt">${icon('receipt')} 收據照片佔位</div>` :
+        done && index === 3 ? `<p class="secondary">${clean(order.store)} · 單號 ${clean(order.tracking)}</p>` : '';
+      return `<li class="${done?'done':''} ${current?'current':''}" ${current?'aria-current="step"':''}>
+        <span class="step-icon" aria-hidden="true">${done?icon('check'):index+1}</span>
+        <div class="step-content"><h3>${step}</h3><p class="secondary">${done ? dateLabel.format(new Date(order.times[index])) : '尚未完成'}</p>${details}</div></li>`;
+    }).join('')}</ol></section>`;
+}
+function operations(order){
+  if (order.stage < 0 || order.stage === 4) return '';
+  if (order.stage === 2){
+    return `<form class="panel stack" id="shipping-form"><h2>下一步</h2><label>超商物流單號<input name="tracking" required maxlength="50" placeholder="輸入示範寄件單號"></label><div class="actions"><button class="btn primary" type="submit">標記已寄出超商</button></div></form>`;
+  }
+  return `<section class="panel stack"><h2>下一步</h2><div class="actions">${button(nextLabels[order.stage],'advance',{glyph:'check',primary:true})}</div></section>`;
+}
+function orderPage(order,side){
+  if (!order) return heading('找不到這筆訂單') + button('返回訂單','navigate',{glyph:'back',extra:'data-page="orders"'});
+  const agent = side === 'agent';
+  const quote = order.quote;
+  const amount = quote ? totals(quote,order.qty) : null;
+  let currentAction = '';
+  if (agent) currentAction = order.stage < 0 ? quoteEditor(order) : operations(order);
+  else if (order.stage === -1) currentAction = `<section class="panel stack"><h2>確認報價</h2><p class="secondary">接受後，代購員就會依這份報價處理商品。</p><div class="actions">${button('接受 '+money(amount.total)+' 報價','accept',{primary:true,glyph:'check'})}</div></section>`;
+  else if (order.stage === -2) currentAction = '<p class="notice">需求已送出，報價完成後可在這裡確認。</p>';
+  const summary = `<section class="panel"><div class="order-top"><h2>商品與取貨</h2>${badge(order)}</div>
+    <div class="summary"><div><span class="secondary">訂單編號</span><strong>${order.id}</strong></div>
+    <div><span class="secondary">商品數量</span><strong>${order.qty} 件</strong></div><div><span class="secondary">取貨超商</span><strong>${clean(order.store)}</strong></div></div>
+    ${order.branch?`<p class="secondary">門市 ${clean(order.branch)}</p>`:''}
+    ${order.budget?`<p class="secondary">買家預算 ${money(order.budget)}</p>`:''}
+    ${order.details?`<p class="secondary">${clean(order.details)}</p>`:''}</section>`;
+  const invoice = amount && (!agent || order.stage >= 0) ? `<section class="panel stack"><div class="order-top"><h2>報價明細</h2>${order.stage>=0?`<span class="badge ${order.paid?'green':'amber'}">${order.paid?'已收款':'待收款'}</span>`:''}</div>${order.products?`<div class="order-products">${productList(order.products)}</div>`:''}<div class="price">${price(quote,order.qty)}</div></section>` : '';
+  return `<div class="back">${button('返回訂單','navigate',{glyph:'back',extra:'data-page="orders"'})}</div>` +
+    heading(clean(order.item),agent?'買家 '+clean(order.buyer):'代購訂單進度') +
+    `<div class="detail"><div>${summary}${order.stage>=0?timeline(order):''}</div><div>${currentAction}${invoice}</div></div>`;
+}
+function ledgerPage(){
+  const summary = monthSummary();
+  const list = orders.filter(order => order.month === month && order.stage >= 0);
+  const lines = list.map(order => {
+    const amount = totals(order.quote,order.qty);
+    const cost = order.stage >= 1 ? amount.cost : 0;
+    const received = order.paid ? amount.total : 0;
+    const value = label => `data-id="${order.id}" aria-label="${label} ${order.id}"`;
+    return `<li class="ledger"><div><strong>${clean(order.item)}</strong><small>${order.id}</small></div>
+      <div><small>成本</small><strong>${money(cost)}</strong></div>
+      <div><small>收款</small><strong>${money(received)}</strong></div>
+      <div><small>利潤</small><strong>${order.paid ? money(received-amount.cost) : '待收款'}</strong></div>
+      <div class="actions">${order.paid?'':button('登記收款','paid',{extra:value('登記收款')})}${button('開發票','invoice',{glyph:'receipt',extra:value('開發票')})}</div></li>`;
+  }).join('');
+  return heading('記帳','本月利潤只加總已收款訂單的「收款 − 成本」。') +
+    `<section class="metrics">${metric('本月成本',money(summary.cost),'box')}${metric('本月收款',money(summary.received),'wallet')}${metric('本月利潤',money(summary.profit),'chart')}</section>
+    <section class="panel list-panel"><div class="section-head"><h2>12 月訂單明細</h2></div>${lines?`<ul class="rows">${lines}</ul>`:'<p class="empty secondary">目前沒有已接單的訂單。</p>'}</section>`;
+}
+function shippingPage(){
+  const lines = orders.filter(order => order.stage >= 3).map(order => `<li class="shipping">
+    <div><strong>${clean(order.item)}</strong><small>${order.id} · ${clean(order.store)}</small></div>
+    <div><small>超商物流單號</small><strong>${clean(order.tracking)}</strong></div>
+    <div class="actions">${badge(order)}${button('查看進度','open',{extra:`data-id="${order.id}"`})}</div></li>`).join('');
+  return heading('物流追蹤','查看超商寄件單號與取貨狀態。') +
+    `<section class="panel list-panel"><div class="section-head"><h2>寄件列表</h2></div>${lines?`<ul class="rows">${lines}</ul>`:'<p class="empty secondary">已登記寄件的訂單會出現在這裡。</p>'}</section>`;
+}
+function render(){
+  const {side,page,id} = route();
+  document.querySelectorAll('[data-action=role]').forEach(element => {
+    element.setAttribute('aria-pressed',String(element.dataset.role === side));
+  });
+  document.querySelector('.brand').href = side === 'agent' ? '#agent/home' : '#buyer/orders';
+  const rail = document.querySelector('#rail');
+  const active = {order:'orders',group:'groups','new-group':'groups'}[page] ?? page;
+  rail.innerHTML = `<nav class="${side==='buyer'?'buyer-nav':''}" aria-label="${side==='agent'?'代購員導覽':'買家導覽'}">${Object.entries(routes[side]).map(([name,[label,glyph]]) =>
+    `<button type="button" class="nav" data-action="navigate" data-page="${name}" ${name===active?'aria-current="page"':''}>${icon(glyph)}${label}</button>`).join('')}</nav><div class="rail-note">${icon('plane')} 東京代購行程</div>`;
+  const main = document.querySelector('#main');
+  const pages = {home,orders:()=>ordersPage(side),link:linkPage,request:requestPage,ledger:ledgerPage,shipping:shippingPage,
+    groups:()=>groupsPage(side),group:()=>groupPage(groupId(id),side),'new-group':newGroupPage,order:()=>orderPage(orderId(id),side)};
+  main.innerHTML = pages[page]();
+  document.title = main.querySelector('h1').textContent + ' | GoGo';
+}
+function advance(order,tracking){
+  order.stage += 1;
+  order.times.push(new Date().toISOString());
+  if (order.stage === 1) order.receipt = true;
+  if (order.stage === 3) order.tracking = tracking;
+  changed('進度已更新為「'+steps[order.stage]+'」');
+}
+function formValues(form){
+  return Object.fromEntries(new FormData(form));
+}
+function quoteValues(form){
+  return Object.fromEntries(Object.entries(formValues(form)).map(([name,value]) => [name,Number(value)]));
+}
+function saveAndGo(side,page,id,message){
+  const persisted = save();
+  go(side,page,id);
+  notify(persisted ? message : message+'。資料僅保留於本次開啟。');
+}
+function createGroup(data){
+  const {start,end,deadline} = Object.fromEntries(data);
+  const place = data.get('place').trim();
+  const capacity = Number(data.get('capacity'));
+  const prices = data.getAll('unit-price');
+  const items = data.getAll('product').map((name,index) => ({name:name.trim(),price:Number(prices[index])}));
+  if (!place || !items.length || items.some(item => !item.name || !Number.isSafeInteger(item.price) || item.price<1 || item.price>99999999)){
+    return notify('請填寫行程地點、商品名稱和有效單價。');
+  }
+  if (!start || !end || !deadline || start>end || deadline>end || deadline<taipeiDay.format(new Date())){
+    return notify('請確認回程日不早於出發日，截止日介於今天與回程日之間。');
+  }
+  if (!Number.isInteger(capacity) || capacity<1 || capacity>999) return notify('請輸入有效的跟團名額。');
+  const group = {id:nextId('TG-',groups),place,start,end,deadline,capacity,items,closed:false};
+  groups.unshift(group);
+  saveAndGo('agent','group',group.id,'團購已發布');
+}
+function selectedProducts(group,quantities){
+  return group.items.map((item,index) => ({...item,qty:Number(quantities[index])}));
+}
+const productTotal = products => products.reduce((sum,{price,qty}) => sum+price*qty,0);
+const buyerName = name => name.normalize('NFKC').trim().toLocaleLowerCase('zh-TW');
+function joinGroup(group,data){
+  if (!group) return notify('找不到這個團購。');
+  const status = groupStatus(group);
+  if (status!=='開放中'){
+    render();
+    return notify('這團'+status+'，請回找團查看其他行程。');
+  }
+  const buyer = data.get('buyer').trim();
+  if (!buyer || !stores.includes(data.get('store'))) return notify('請填寫稱呼並選擇取貨超商。');
+  if (groupOrders(group).some(order => buyerName(order.buyer)===buyerName(buyer))){
+    return notify('這個稱呼已在跟團名單中，請到我的訂單查看。');
+  }
+  const products = selectedProducts(group,data.getAll('quantity'));
+  if (products.some(({qty}) => !Number.isInteger(qty) || qty<0 || qty>999) || !products.some(({qty}) => qty>0)){
+    return notify('請至少選擇一項商品，並填寫有效數量。');
+  }
+  const selected = products.filter(({qty}) => qty>0);
+  const qty = selected.reduce((sum,item) => sum+item.qty,0);
+  const order = {id:nextId('GG-',orders,100),groupId:group.id,products:selected,
+    item:selected[0].name+(selected.length>1?' 等 '+selected.length+' 項':''),details:'團購行程 '+group.place,
+    qty,buyer,store:data.get('store'),branch:data.get('branch').trim(),month,stage:0,
+    quote:{...quoteDefaults,store:0,groupGoods:productTotal(selected)},paid:false,receipt:false,tracking:'',times:[new Date().toISOString()]};
+  orders.unshift(order);
+  saveAndGo('buyer','order',order.id,'跟團成功，已建立訂單');
+}
+function updateProductRows(){
+  const buttons = document.querySelectorAll('#product-rows [data-action=remove-product]');
+  buttons.forEach(button => { button.hidden = buttons.length===1; });
+}
+document.addEventListener('input',event => {
+  const form = event.target.form;
+  if (form?.id === 'quote') {
+    form.elements.adjustment.setCustomValidity('');
+    document.querySelector('#quote-preview').innerHTML = price(quoteValues(form),Number(form.dataset.qty));
+  } else if (form?.id === 'join-group'){
+    const products = selectedProducts(groupId(route().id),new FormData(form).getAll('quantity'));
+    document.querySelector('#group-preview strong').textContent = money(productTotal(products));
+  }
+});
+document.addEventListener('submit',event => {
+  event.preventDefault();
+  const form = event.target;
+  const {side,page,id} = route();
+  const order = orderId(id);
+  if (form.id==='create-group' && side==='agent' && page==='new-group') return createGroup(new FormData(form));
+  if (form.id==='join-group' && side==='buyer' && page==='group') return joinGroup(groupId(id),new FormData(form));
+  const fields = formValues(form);
+  if (form.id === 'request' && side === 'buyer'){
+    for (const name of ['item','details']){
+      if (!fields[name].trim()){
+        form.elements[name].setCustomValidity('請輸入內容。');
+        form.elements[name].reportValidity();
+        form.elements[name].addEventListener('input',() => form.elements[name].setCustomValidity(''),{once:true});
+        return;
+      }
+    }
+    const newOrder = {id:nextId('GG-',orders,100),item:fields.item.trim(),details:fields.details.trim(),qty:Number(fields.qty),
+      budget:Number(fields.budget),buyer:fields.buyer.trim() || '新買家',store:fields.store,branch:fields.branch.trim(),month,
+      stage:-2,quote:null,paid:false,receipt:false,tracking:'',times:[]};
+    orders.unshift(newOrder);
+    const persisted = save();
+    go('buyer','order',newOrder.id);
+    notify(persisted ? '需求已送出，等待代購員報價' : '需求已送出，資料僅保留於本次開啟');
+  } else if (side === 'agent' && form.id === 'quote' && order?.stage < 0){
+    const quote = quoteValues(form);
+    if (totals(quote,order.qty).total < 0){
+      form.elements.adjustment.setCustomValidity('報價合計須為零元以上。');
+      form.elements.adjustment.reportValidity();
+      return;
+    }
+    order.quote = quote;
+    order.stage = -1;
+    changed('已送出報價，等待買家確認');
+  } else if (side === 'agent' && form.id === 'shipping-form' && order?.stage === 2){
+    const tracking = fields.tracking.trim();
+    if (!tracking){
+      form.elements.tracking.setCustomValidity('請輸入寄件單號。');
+      form.elements.tracking.reportValidity();
+      form.elements.tracking.addEventListener('input',() => form.elements.tracking.setCustomValidity(''),{once:true});
+      return;
+    }
+    advance(order,tracking);
+  }
+});
+document.addEventListener('click',async event => {
+  const target = event.target.closest('[data-action]');
+  if (!target) return;
+  const {action,page,side:targetSide,role,id:targetId} = target.dataset;
+  const current = route();
+  const order = orderId(targetId ?? current.id);
+  if (action === 'navigate') go(targetSide ?? current.side,page);
+  else if (action === 'open') go(current.side,'order',targetId);
+  else if (action === 'open-group') go(current.side,'group',targetId);
+  else if (action === 'add-product' && current.side==='agent' && current.page==='new-group'){
+    const rows = document.querySelector('#product-rows');
+    rows.insertAdjacentHTML('beforeend',productRow());
+    updateProductRows();
+    rows.lastElementChild.querySelector('input').focus();
+  } else if (action === 'remove-product' && current.side==='agent' && current.page==='new-group' && !target.hidden){
+    target.closest('.product-row').remove();
+    updateProductRows();
+    document.querySelector('[data-action=add-product]').focus();
+  } else if (action === 'review-close-group' && current.side==='agent' && current.page==='group'){
+    const dialog = document.querySelector('#dialog');
+    dialog.innerHTML = `<div class="stack"><h2 id="close-group-title">確定關團？</h2><p>關團後會停止接受跟團，已成立的訂單可繼續處理。</p><div class="actions">${button('取消','close')}${button('確認關團','close-group',{glyph:'check',primary:true,extra:`data-id="${current.id}"`})}</div></div>`;
+    dialog.setAttribute('aria-labelledby','close-group-title');
+    dialog.showModal();
+  } else if (action === 'close-group'){
+    const dialog = document.querySelector('#dialog');
+    dialog.close();
+    const group = groupId(targetId);
+    if (current.side==='agent' && current.page==='group' && current.id===targetId && group && !group.closed && Date.now()<closesAt(group)){
+      group.closed = true;
+      changed('已關團');
+    }
+  } else if (action === 'role' && role !== current.side){
+    if (current.page === 'order') go(role,'order',current.id);
+    else if (current.page === 'request' || current.page === 'link') go(role,role==='buyer'?'request':'link');
+    else go(role,role==='buyer'?'orders':'home');
+  } else if (action === 'copy'){
+    const input = document.querySelector('#request-link');
+    input.focus();
+    input.select();
+    try {
+      if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(input.value);
+      else if (!document.execCommand('copy')) throw new Error('clipboard unavailable');
+      notify('已複製需求單連結');
+    } catch { notify('已選取連結，請使用裝置的複製功能。'); }
+  } else if (action === 'accept' && current.side === 'buyer' && order?.stage === -1){
+    advance(order);
+  } else if (action === 'advance' && current.side === 'agent' && [0,1,3].includes(order?.stage)){
+    advance(order);
+  } else if (action === 'paid' && current.side === 'agent' && order?.stage >= 0 && !order.paid){
+    order.paid = true;
+    changed('已登記收款 '+money(totals(order.quote,order.qty).total));
+  } else if (action === 'invoice' && current.side === 'agent' && order?.stage >= 0){
+    const dialog = document.querySelector('#dialog');
+    dialog.innerHTML = `<div class="stack"><h2 id="invoice-title">發票預覽（示意）</h2><p>${order.id} · ${clean(order.item)}</p><p><strong>${money(totals(order.quote,order.qty).total)}</strong></p><p class="notice">此預覽不會開立正式發票。</p>${button('關閉','close')}</div>`;
+    dialog.setAttribute('aria-labelledby','invoice-title');
+    dialog.showModal();
+  } else if (action === 'close') document.querySelector('#dialog').close();
+});
+window.addEventListener('hashchange',() => {
+  render();
+  document.querySelector('#main').focus({preventScroll:true});
+  window.scrollTo(0,0);
+});
+window.addEventListener('storage',event => {
+  if (event.key === key) {
+    const state = readState();
+    orders = state?.orders ?? seed();
+    groups = state?.groups ?? seedGroups();
+    render();
+  }
+});
+setInterval(() => {
+  for (const label of document.querySelectorAll('[data-countdown]')){
+    const group = groupId(label.dataset.countdown);
+    if (groupStatus(group)!=='開放中'){
+      render();
+      return;
+    }
+    label.textContent = countdown(group);
+  }
+},15000);
+document.querySelector('#brand-icon').innerHTML = icon('plane');
+render();
+</script>
+</body>
+</html>
