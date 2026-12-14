@@ -254,7 +254,7 @@ function seedGroups(){
     make('TG-0003','日本・大阪',-3,1,-5,5,[['焦糖奶油餅乾',390],['隨身餐具組',330],['玄米茶包',260]])
   ];
 }
-const key = 'gogo-3275-v3';
+const key = 'gogo-3275-v4';
 function readState(){
   try {
     const value = JSON.parse(localStorage.getItem(key));
@@ -347,13 +347,14 @@ const tripArt = `<svg class="trip-art" viewBox="0 0 228 160" aria-hidden="true">
   <circle cx="98" cy="107" r="6" fill="#86adff"/><circle cx="189" cy="53" r="7" fill="#fff"/>
   <path d="m129 71 39-19-13 38-8-15-18-4Zm18 4 10-11" fill="#3170f2" stroke="#fff" stroke-width="2" stroke-linejoin="round"/>
 </svg>`;
+const paymentNote = '款項由買家與代購員自行處理，GoGo 不經手。';
 function home(){
   const inProgress = orders.filter(order => order.stage >= 0 && order.stage < 4).length;
   const summary = monthSummary();
-  return heading('行程總覽','查看這趟代購的訂單、收款和出貨進度。',button('接單表單','navigate',{glyph:'link',primary:true,extra:'data-page="link"'})) +
+  return heading('行程總覽','查看這趟代購的訂單、款項紀錄和出貨進度。'+paymentNote,button('接單表單','navigate',{glyph:'link',primary:true,extra:'data-page="link"'})) +
     `<section class="trip"><div class="trip-copy"><small>本趟行程</small><h2>日本・東京</h2><small>${icon('pin')} 12/20 – 12/26</small></div>${tripArt}</section>
     <section class="metrics" aria-label="營運摘要">
-    ${metric('進行中訂單',inProgress+' 筆','box')}${metric('待收款',money(summary.due),'wallet')}${metric('本月利潤',money(summary.profit),'chart')}
+    ${metric('進行中訂單',inProgress+' 筆','box')}${metric('本月未付款',money(summary.due),'wallet')}${metric('本月利潤',money(summary.profit),'chart')}
     </section>` + orderList(orders.slice(0,4),'agent','近期訂單',button('查看全部','navigate',{extra:'data-page="orders"'}));
 }
 function ordersPage(side){
@@ -412,11 +413,11 @@ function groupsPage(side){
   const agent = side === 'agent';
   const list = agent ? groups : groups.filter(group => groupStatus(group)==='開放中');
   const action = agent ? button('新增團購','navigate',{glyph:'plus',primary:true,extra:'data-page="new-group"'}) : '';
-  return heading(agent?'開團':'找團',agent?'管理我的團購與跟團名單。':'選擇行程與商品，使用團購價直接下單。',action) +
+  return heading(agent?'開團':'找團',agent?'管理我的團購與跟團名單。':'選擇行程與商品，查看團購價並確認跟團。',action) +
     (list.length ? `<div class="group-grid">${list.map(group => `<section class="panel stack">
       <div class="order-top"><h2>${clean(group.place)}</h2><span class="badge ${groupStatus(group)==='開放中'?'green':'amber'}">${groupStatus(group)}</span></div>
       ${groupMeta(group,side)}${productList(group.items)}
-      <div class="actions">${button(agent?'管理團購':'選購商品','open-group',{glyph:'next',primary:!agent,extra:`data-id="${group.id}"`})}</div>
+      <div class="actions">${button(agent?'管理團購':'選擇商品','open-group',{glyph:'next',primary:!agent,extra:`data-id="${group.id}"`})}</div>
     </section>`).join('')}</div>` : '<p class="panel secondary">目前沒有開放中的團購。</p>');
 }
 function productRow(){
@@ -463,7 +464,7 @@ function groupPage(group,side){
         <label>取貨門市（選填）<input name="branch" maxlength="80"></label>
       </div>
       <div class="price" id="group-preview" aria-live="polite"><div><span>團購合計</span><strong>${money(0)}</strong></div></div>
-      <div class="actions"><button class="btn primary" type="submit">${icon('check')}確認跟團下單</button></div>
+      <div class="actions"><button class="btn primary" type="submit">${icon('check')}確認跟團</button></div>
       </form></div></div>`;
   } else {
     detail = `<div class="stack">${meta}<p class="notice">這團${status}，請回找團查看其他行程。</p><section class="panel stack"><h2>團購商品</h2>${productList(group.items)}</section></div>`;
@@ -517,7 +518,7 @@ function orderPage(order,side){
   const amount = quote ? totals(quote,order.qty) : null;
   let currentAction = '';
   if (agent) currentAction = order.stage < 0 ? quoteEditor(order) : operations(order);
-  else if (order.stage === -1) currentAction = `<section class="panel stack"><h2>確認報價</h2><p class="secondary">接受後，代購員就會依這份報價處理商品。</p><div class="actions">${button('接受 '+money(amount.total)+' 報價','accept',{primary:true,glyph:'check'})}</div></section>`;
+  else if (order.stage === -1) currentAction = `<section class="panel stack"><h2>確認需求</h2><p class="secondary">確認後，代購員會依這份報價處理需求。</p><div class="actions">${button(`確認需求（${money(amount.total)}）`,'accept',{primary:true,glyph:'check'})}</div></section>`;
   else if (order.stage === -2) currentAction = '<p class="notice">需求已送出，報價完成後可在這裡確認。</p>';
   const summary = `<section class="panel"><div class="order-top"><h2>商品與取貨</h2>${badge(order)}</div>
     <div class="summary"><div><span class="secondary">訂單編號</span><strong>${order.id}</strong></div>
@@ -525,10 +526,11 @@ function orderPage(order,side){
     ${order.branch?`<p class="secondary">門市 ${clean(order.branch)}</p>`:''}
     ${order.budget?`<p class="secondary">買家預算 ${money(order.budget)}</p>`:''}
     ${order.details?`<p class="secondary">${clean(order.details)}</p>`:''}</section>`;
-  const invoice = amount && (!agent || order.stage >= 0) ? `<section class="panel stack"><div class="order-top"><h2>報價明細</h2>${order.stage>=0?`<span class="badge ${order.paid?'green':'amber'}">${order.paid?'已收款':'待收款'}</span>`:''}</div>${order.products?`<div class="order-products">${productList(order.products)}</div>`:''}<div class="price">${price(quote,order.qty)}</div></section>` : '';
+  const paymentStatus = agent ? (order.paid ? '已付款' : '未付款') : (order.paid ? '款項已付' : '款項未付');
+  const quoteDetails = amount && (!agent || order.stage >= 0) ? `<section class="panel stack"><div class="order-top"><h2>報價明細</h2>${order.stage>=0?`<span class="badge ${order.paid?'green':'amber'}">${paymentStatus}</span>`:''}</div>${order.products?`<div class="order-products">${productList(order.products)}</div>`:''}<div class="price">${price(quote,order.qty)}</div></section>` : '';
   return `<div class="back">${button('返回訂單','navigate',{glyph:'back',extra:'data-page="orders"'})}</div>` +
     heading(clean(order.item),agent?'買家 '+clean(order.buyer):'代購訂單進度') +
-    `<div class="detail"><div>${summary}${order.stage>=0?timeline(order):''}</div><div>${currentAction}${invoice}</div></div>`;
+    `<div class="detail"><div>${summary}${order.stage>=0?timeline(order):''}</div><div>${currentAction}${quoteDetails}</div></div>`;
 }
 const establishedOrders = () => orders.filter(order => order.stage >= 0);
 function ledgerTotals(list,groupBy){
@@ -571,10 +573,10 @@ function buyerLedgerPage(){
     const {total,received,due} = months.get(month);
     const [year,number] = month.split('-');
     return `<li class="ledger-row"><div><strong>${clean(year)} 年 ${Number(number)} 月</strong><small>合計 ${money(total)}</small></div>
-      ${ledgerCell('已收款',money(received))}${ledgerCell('未收款',money(due))}</li>`;
+      ${ledgerCell('已付金額',money(received))}${ledgerCell('未付金額',money(due))}</li>`;
   }).join('');
-  return heading('我的記帳','只計入已成立的訂單。',filter) + `<div class="ledger-sections">
-    <section class="metrics" aria-label="花費摘要">${metric('本月花費',money(monthly?.total ?? 0),'calendar')}${metric('累計花費',money(overall?.total ?? 0),'wallet')}${metric('已買件數',`${overall?.qty ?? 0} 件`,'box')}${metric('訂單數',`${overall?.count ?? 0} 筆`,'receipt')}${metric('已收款',money(overall?.received ?? 0),'check')}${metric('未收款',money(overall?.due ?? 0),'clock')}</section>
+  return heading('我的記帳','只計入已成立的訂單。'+paymentNote,filter) + `<div class="ledger-sections">
+    <section class="metrics" aria-label="花費摘要">${metric('本月花費',money(monthly?.total ?? 0),'calendar')}${metric('累計花費',money(overall?.total ?? 0),'wallet')}${metric('已買件數',`${overall?.qty ?? 0} 件`,'box')}${metric('訂單數',`${overall?.count ?? 0} 筆`,'receipt')}${metric('已付金額',money(overall?.received ?? 0),'check')}${metric('未付金額',money(overall?.due ?? 0),'clock')}</section>
     <section class="panel stack"><h2>最常跟的代購員</h2>${overall ? `<div class="fields">
       ${ledgerCell('依金額',`${clean(topSpend.name)} ・ ${money(topSpend.total)}`)}
       ${ledgerCell('依訂單數',`${clean(topFrequency.name)} ・ ${topFrequency.count} 筆`)}</div>` : '<p class="secondary">目前沒有已成立的訂單。</p>'}</section>
@@ -584,10 +586,10 @@ function customerRanking(list){
   const buyers = Array.from(ledgerTotals(list,order => buyerName(order.buyer)).values());
   const [mostFrequent] = buyers.toSorted(byFrequency);
   const lines = buyers.sort(bySpend).slice(0,5).map((entry,index) => `<li class="ledger-row">
-    <div><strong>${index+1}. ${clean(entry.name)}</strong>${index===0?'<span class="badge">最愛買家</span>':''}<small>最近下單 ${entry.latest || '—'}</small></div>
+    <div><strong>${index+1}. ${clean(entry.name)}</strong>${index===0?'<span class="badge">最愛買家</span>':''}<small>最近成單 ${entry.latest || '—'}</small></div>
     ${ledgerCell('消費金額',money(entry.total))}${ledgerCell('訂單數',`${entry.count} 筆`)}</li>`).join('');
-  return `<section class="panel list-panel"><div class="section-head"><h2>熟客排行</h2><p class="secondary">按累計消費排序，包含未收款訂單</p></div>
-    ${mostFrequent ? `<p class="section-head secondary">下單最頻繁：${clean(mostFrequent.name)}（${mostFrequent.count} 筆）</p><ol class="rows">${lines}</ol>` : '<p class="empty secondary">目前沒有已成立的訂單。</p>'}</section>`;
+  return `<section class="panel list-panel"><div class="section-head"><h2>熟客排行</h2><p class="secondary">按累計消費排序，包含未付款訂單</p></div>
+    ${mostFrequent ? `<p class="section-head secondary">訂單最多：${clean(mostFrequent.name)}（${mostFrequent.count} 筆）</p><ol class="rows">${lines}</ol>` : '<p class="empty secondary">目前沒有已成立的訂單。</p>'}</section>`;
 }
 function ledgerPage(){
   const summary = monthSummary();
@@ -596,15 +598,15 @@ function ledgerPage(){
     const amount = totals(order.quote,order.qty);
     const cost = order.stage >= 1 ? amount.cost : 0;
     const received = order.paid ? amount.total : 0;
-    const value = label => `data-id="${order.id}" aria-label="${label} ${order.id}"`;
+    const recordPayment = order.paid ? '' : `<div class="actions">${button('記錄已付款','paid',{extra:`data-id="${order.id}" aria-label="記錄已付款 ${order.id}"`})}</div>`;
     return `<li class="ledger"><div><strong>${clean(order.item)}</strong><small>${order.id} ・ ${clean(order.buyer)}</small><small>報價 ${money(amount.total)}</small></div>
       <div><small>成本</small><strong>${money(cost)}</strong></div>
-      <div><small>收款</small><strong>${money(received)}</strong></div>
-      <div><small>利潤</small><strong>${order.paid ? money(received-amount.cost) : '待收款'}</strong></div>
-      <div class="actions">${order.paid?'':button('登記收款','paid',{extra:value('登記收款')})}${button('開發票','invoice',{glyph:'receipt',extra:value('開發票')})}</div></li>`;
+      <div><small>已付款金額</small><strong>${money(received)}</strong></div>
+      <div><small>利潤</small><strong>${order.paid ? money(received-amount.cost) : '未付款'}</strong></div>
+      ${recordPayment}</li>`;
   }).join('');
-  return heading('記帳','本月利潤只加總已收款訂單的「收款 − 成本」。') +
-    `<section class="metrics">${metric('本月成本',money(summary.cost),'box')}${metric('本月收款',money(summary.received),'wallet')}${metric('本月利潤',money(summary.profit),'chart')}</section>
+  return heading('記帳','本月利潤只加總已付款訂單的「已付款金額 − 成本」。'+paymentNote) +
+    `<section class="metrics">${metric('本月成本',money(summary.cost),'box')}${metric('本月已付款',money(summary.received),'wallet')}${metric('本月利潤',money(summary.profit),'chart')}</section>
     <div class="ledger-sections">${customerRanking(list)}
     <section class="panel list-panel"><div class="section-head"><h2>訂單明細</h2></div>${lines?`<ul class="rows">${lines}</ul>`:'<p class="empty secondary">目前沒有已接單的訂單。</p>'}</section></div>`;
 }
@@ -819,12 +821,7 @@ document.addEventListener('click',async event => {
     advance(order);
   } else if (action === 'paid' && current.side === 'agent' && order?.stage >= 0 && !order.paid){
     order.paid = true;
-    changed('已登記收款 '+money(totals(order.quote,order.qty).total));
-  } else if (action === 'invoice' && current.side === 'agent' && order?.stage >= 0){
-    const dialog = document.querySelector('#dialog');
-    dialog.innerHTML = `<div class="stack"><h2 id="invoice-title">發票預覽（示意）</h2><p>${order.id} · ${clean(order.item)}</p><p><strong>${money(totals(order.quote,order.qty).total)}</strong></p><p class="notice">此預覽不會開立正式發票。</p>${button('關閉','close')}</div>`;
-    dialog.setAttribute('aria-labelledby','invoice-title');
-    dialog.showModal();
+    changed('已記錄付款金額 '+money(totals(order.quote,order.qty).total));
   } else if (action === 'close') document.querySelector('#dialog').close();
 });
 window.addEventListener('hashchange',() => {
