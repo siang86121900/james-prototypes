@@ -123,6 +123,12 @@ textarea{resize:vertical}
 .product-qty{grid-template-columns:minmax(0,1fr) 90px}
 .product-qty input{text-align:right}
 .order-products{padding-top:4px}
+.points-balance{font-size:clamp(28px,5vw,42px);font-variant-numeric:tabular-nums}
+.points-plans{justify-content:flex-start}
+.points-rules{margin:0;padding-inline-start:1.25em;display:grid;gap:4px}
+.points-row{grid-template-columns:repeat(4,minmax(0,1fr))}
+.points-row>div:first-child{grid-column:auto}
+.order-resolution{display:grid;gap:10px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
 .fields input[type=date]{display:block}
 dialog{max-width:min(420px,calc(100% - 28px));border:1px solid var(--line);border-radius:13px;padding:20px;color:var(--ink)}
 dialog::backdrop{background:#14264378}
@@ -131,7 +137,7 @@ dialog::backdrop{background:#14264378}
 @media(max-width:959px){
  .shell{display:block}
  .rail{padding:5px 15px;border-right:0;border-bottom:1px solid var(--line)}
- .rail nav{grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
+ .rail nav{grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
  .rail nav.buyer-nav{grid-template-columns:repeat(4,minmax(0,1fr))}
  .nav{justify-content:center;gap:6px;padding:0 5px;font-size:14px}
  .rail-note{display:none}
@@ -143,7 +149,7 @@ dialog::backdrop{background:#14264378}
  .brand strong{font-size:24px}
  .brand .brand-label{display:none}
  .rail{padding:4px 10px}
- .rail nav{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .rail nav{grid-template-columns:repeat(4,minmax(0,1fr))}
  .nav{flex-direction:column;gap:2px;min-height:54px;font-size:12px}
  .nav .icon{width:17px;height:17px}
  main{padding:20px 14px 32px}
@@ -171,6 +177,8 @@ dialog::backdrop{background:#14264378}
  .ledger>.actions{grid-column:1/-1;justify-self:start}
  .ledger-row{padding:12px;grid-template-columns:repeat(2,minmax(0,1fr))}
  .ledger-row>div:first-child{grid-column:1/-1}
+ .points-row{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .points-row>div:first-child{grid-column:auto}
  .shipping{grid-template-columns:minmax(0,1fr);padding:12px;gap:8px}
  .shipping>div:nth-child(2)>strong{display:block;white-space:nowrap;overflow-x:auto}
  .group-grid{grid-template-columns:1fr;gap:12px}
@@ -226,11 +234,15 @@ const totals = (quote, qty) => {
   const cost = goods + quote.international + quote.store;
   return {goods, fee, cost, total:cost + fee + quote.adjustment};
 };
+const platformFee = total => Math.round(Math.max(10,total * 3 / 100));
+const orderFee = order => platformFee(totals(order.quote,order.qty).total);
+const pointCount = n => new Intl.NumberFormat('zh-TW').format(n) + ' 點';
+const topUpPlans = [300,500,1000];
 const quoteDefaults = {local:0,rate:.218,percent:15,international:0,store:60,adjustment:0};
 function seed(){
   const make = (id, item, buyer, store, stage, local, international, dates, paid=false, tracking='', agent=defaultAgent) => ({
     id,item,buyer,store,stage,agent,qty:1,month:`2026-${dates[0].slice(0,2)}`,paid,tracking, receipt:stage >= 1, details:'', budget:0,
-    quote:{...quoteDefaults,local,international}, times:dates.map(date => `2026-${date}T10:00:00+08:00`)
+    quote:{...quoteDefaults,local,international}, completed:stage === 4, times:dates.map(date => `2026-${date}T10:00:00+08:00`)
   });
   return [
     make('GG-0104','抹茶夾心餅乾','周小姐','7-ELEVEN',1,2400,120,['12-10','12-11']),
@@ -254,7 +266,16 @@ function seedGroups(){
     make('TG-0003','日本・大阪',-3,1,-5,5,[['焦糖奶油餅乾',390],['隨身餐具組',330],['玄米茶包',260]])
   ];
 }
-const key = 'gogo-3275-v4';
+function seedPoints(){
+  const historicalOrder = seed().find(order => order.id === 'GG-0101');
+  const fee = orderFee(historicalOrder);
+  return {balance:120,entries:[
+    {date:'2026-12-12',order:'GG-0098',delta:0,type:'已取消・未扣點'},
+    {date:'2026-12-11',order:historicalOrder.id,delta:-fee,type:'扣點'},
+    {date:'2026-12-01',order:'',delta:120+fee,type:'儲值'}
+  ]};
+}
+const key = 'gogo-3275-v5';
 function readState(){
   try {
     const value = JSON.parse(localStorage.getItem(key));
@@ -265,25 +286,35 @@ function readState(){
 const initialState = readState();
 let orders = initialState?.orders ?? seed();
 let groups = initialState?.groups ?? seedGroups();
+let points = initialState?.points ?? seedPoints();
+const activeOrder = order => !order.cancelled && !order.completed;
+const availablePoints = () => points.balance - orders
+  .filter(order => activeOrder(order) && order.stage >= 0)
+  .reduce((sum,order) => sum + orderFee(order),0);
+function recordPoints(type,delta,order=''){
+  points.balance += delta;
+  points.entries.unshift({date:taipeiDay.format(new Date()),order,delta,type});
+}
 let ledgerBuyer = '';
 let toastTimer;
-function notify(message){
+function notify(message,agentOnly=false){
   const toast = document.querySelector('#toast');
+  toast.dataset.agentOnly = String(agentOnly);
   toast.textContent = message;
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => { toast.textContent = ''; },3800);
 }
 function save(){
-  try { localStorage.setItem(key,JSON.stringify({orders,groups})); return true; }
+  try { localStorage.setItem(key,JSON.stringify({orders,groups,points})); return true; }
   catch { return false; }
 }
-function changed(message){
+function changed(message,agentOnly=false){
   const persisted = save();
   render();
-  notify(persisted ? message : message + '。此瀏覽器僅保留本次開啟的資料。');
+  notify(persisted ? message : message + '。此瀏覽器僅保留本次開啟的資料。',agentOnly);
 }
 const routes = {
-  agent:{home:['總覽','home'],orders:['訂單','box'],link:['接單表單','link'],groups:['開團','plus'],ledger:['記帳','wallet'],shipping:['物流','truck']},
+  agent:{home:['總覽','home'],orders:['訂單','box'],link:['接單表單','link'],groups:['開團','plus'],ledger:['記帳','wallet'],points:['我的點數','wallet'],shipping:['物流','truck']},
   buyer:{orders:['我的訂單','box'],request:['填寫需求','plus'],groups:['找團','search'],ledger:['我的記帳','wallet']}
 };
 const orderId = id => orders.find(order => order.id === id);
@@ -309,8 +340,9 @@ function button(label,action,{glyph,primary=false,extra=''}={}){
 const heading = (title,detail='',action='') => `<div class="page-title"><div><h1>${title}</h1>${detail?`<p class="secondary">${detail}</p>`:''}</div>${action}</div>`;
 function badge(order){
   const stage = order.stage;
-  const name = stage < 0 ? (stage === -2 ? '待報價' : '待確認報價') : steps[stage];
-  const color = stage < 0 ? ' amber' : stage === 4 ? ' green' : '';
+  const name = order.cancelled ? '已取消' : order.completed ? '已完成' :
+    stage === -2 ? '待報價' : stage === -1 ? (order.buyerAccepted ? '待接單' : '待確認報價') : steps[stage];
+  const color = order.cancelled || stage < 0 ? ' amber' : stage === 4 ? ' green' : '';
   return `<span class="badge${color}">${name}</span>`;
 }
 function metric(label,value,glyph){
@@ -349,7 +381,7 @@ const tripArt = `<svg class="trip-art" viewBox="0 0 228 160" aria-hidden="true">
 </svg>`;
 const paymentNote = '款項由買家與代購員自行處理，GoGo 不經手。';
 function home(){
-  const inProgress = orders.filter(order => order.stage >= 0 && order.stage < 4).length;
+  const inProgress = orders.filter(order => activeOrder(order) && order.stage >= 0).length;
   const summary = monthSummary();
   return heading('行程總覽','查看這趟代購的訂單、款項紀錄和出貨進度。'+paymentNote,button('接單表單','navigate',{glyph:'link',primary:true,extra:'data-page="link"'})) +
     `<section class="trip"><div class="trip-copy"><small>本趟行程</small><h2>日本・東京</h2><small>${icon('pin')} 12/20 – 12/26</small></div>${tripArt}</section>
@@ -370,6 +402,21 @@ function linkPage(){
     <p class="secondary">離線示範使用同一份 HTML。在此裝置開啟連結即可切換買家視角。</p>
     <div class="actions">${button('開啟買家需求單','navigate',{primary:true,glyph:'next',extra:'data-page="request" data-side="buyer"'})}</div></section>`;
 }
+function pointsPage(){
+  const plans = topUpPlans.map(n => button(pointCount(n),'review-top-up',{extra:`data-points="${n}"`})).join('');
+  const entries = points.entries.map(({date,order,delta,type}) => `<li class="ledger-row points-row">
+    ${ledgerCell('日期',clean(date))}${ledgerCell('訂單',clean(order || '—'))}
+    ${ledgerCell('點數',(delta>0?'+':'')+pointCount(delta))}${ledgerCell('類型',clean(type))}</li>`).join('');
+  return heading('我的點數','Prototype 示意，點數只用於 GoGo 平台費。') +
+    `<div class="ledger-sections">
+      <section class="panel stack"><div><h2>點數餘額</h2><strong class="points-balance">${pointCount(points.balance)}</strong>
+      <p class="secondary">可用於接新單 ${pointCount(availablePoints())}，已接訂單的平台費已保留。</p></div>
+      <h3>儲值點數（示意）</h3><div class="actions points-plans">${plans}</div></section>
+      <section class="panel stack"><h2>平台費規則</h2><p class="secondary">示意費率：報價合計的 3%，最低 10 點，四捨五入至整點。</p>
+      <ul class="points-rules"><li>接單不扣點，訂單雙方都按完成才扣平台費</li><li>取消或沒成交不扣</li><li>點數只能付平台費，不能轉讓或提領</li></ul></section>
+      <section class="panel list-panel"><div class="section-head"><h2>扣點／儲值紀錄</h2></div><ul class="rows">${entries}</ul></section>
+    </div>`;
+}
 function requestPage(){
   return heading('填寫代購需求','東京 12/20 – 12/26') +
     `<form class="panel form-panel stack" id="request">
@@ -381,7 +428,7 @@ function requestPage(){
     <label>取貨超商<select name="store">${stores.map(store => `<option>${store}</option>`).join('')}</select></label>
     <label>取貨門市（選填）<input name="branch" maxlength="80" placeholder="例：台北中山門市"></label>
     <label class="wide">稱呼（選填）<input name="buyer" maxlength="60" placeholder="例：周小姐"></label>
-    </div><div class="actions"><button class="btn primary" type="submit">送出代購需求</button></div></form>`;
+    </div><p class="secondary">GoGo 對買家免費</p><div class="actions"><button class="btn primary" type="submit">送出代購需求</button></div></form>`;
 }
 const groupOrders = group => orders.filter(order => order.groupId === group.id);
 const remaining = group => Math.max(0,group.capacity-groupOrders(group).length);
@@ -511,23 +558,52 @@ function operations(order){
   }
   return `<section class="panel stack"><h2>下一步</h2><div class="actions">${button(nextLabels[order.stage],'advance',{glyph:'check',primary:true})}</div></section>`;
 }
+function acceptPanel(order){
+  const fee = orderFee(order);
+  const enough = availablePoints() >= fee;
+  return `<section class="panel stack"><h2>確認接單</h2><p>完成後將扣 ${pointCount(fee)}</p>
+    <p class="secondary">示意費率：報價合計的 3%，最低 10 點，四捨五入至整點。</p>
+    ${enough?'':'<p class="notice">可用點數不足，請先到「我的點數」儲值。</p>'}
+    <div class="actions">${enough?button('確認接單','take-order',{glyph:'check',primary:true}):
+      button('前往儲值','navigate',{glyph:'wallet',primary:true,extra:'data-page="points"'})}</div></section>`;
+}
+function orderResolution(order,side){
+  const agent = side === 'agent';
+  let status;
+  let completion = '';
+  if (order.cancelled) status = agent ? '已取消・未扣點' : '已取消';
+  else if (order.completed) status = '雙方已確認完成';
+  else if (order.stage === 4){
+    const confirmed = order.confirmed ?? {};
+    status = `買家${confirmed.buyer?'已':'尚未'}確認完成・代購員${confirmed.agent?'已':'尚未'}確認完成`;
+    if (!confirmed[side]) completion = button('確認完成','complete-order',{glyph:'check',primary:true});
+  } else return `<div class="order-resolution"><div class="actions">
+    ${button('取消訂單','review-cancel-order')}</div></div>`;
+  const cancel = activeOrder(order) ? button('取消訂單','review-cancel-order') : '';
+  return `<div class="order-resolution"><p class="secondary">${status}</p>${completion||cancel?`<div class="actions">${completion}${cancel}</div>`:''}</div>`;
+}
 function orderPage(order,side){
   if (!order) return heading('找不到這筆訂單') + button('返回訂單','navigate',{glyph:'back',extra:'data-page="orders"'});
   const agent = side === 'agent';
   const quote = order.quote;
   const amount = quote ? totals(quote,order.qty) : null;
   let currentAction = '';
-  if (agent) currentAction = order.stage < 0 ? quoteEditor(order) : operations(order);
-  else if (order.stage === -1) currentAction = `<section class="panel stack"><h2>確認需求</h2><p class="secondary">確認後，代購員會依這份報價處理需求。</p><div class="actions">${button(`確認需求（${money(amount.total)}）`,'accept',{primary:true,glyph:'check'})}</div></section>`;
-  else if (order.stage === -2) currentAction = '<p class="notice">需求已送出，報價完成後可在這裡確認。</p>';
+  if (activeOrder(order)){
+    if (agent) currentAction = order.buyerAccepted && order.stage === -1 ? acceptPanel(order) :
+      order.stage < 0 ? quoteEditor(order) : operations(order);
+    else if (order.stage === -1) currentAction = order.buyerAccepted
+      ? '<p class="notice">需求已確認，等待代購員接單。</p>'
+      : `<section class="panel stack"><h2>確認需求</h2><p class="secondary">確認後，代購員會依這份報價處理需求。</p><div class="actions">${button(`確認需求（${money(amount.total)}）`,'accept',{primary:true,glyph:'check'})}</div></section>`;
+    else if (order.stage === -2) currentAction = '<p class="notice">需求已送出，報價完成後可在這裡確認。</p>';
+  }
   const summary = `<section class="panel"><div class="order-top"><h2>商品與取貨</h2>${badge(order)}</div>
     <div class="summary"><div><span class="secondary">訂單編號</span><strong>${order.id}</strong></div>
     <div><span class="secondary">商品數量</span><strong>${order.qty} 件</strong></div><div><span class="secondary">取貨超商</span><strong>${clean(order.store)}</strong></div></div>
     ${order.branch?`<p class="secondary">門市 ${clean(order.branch)}</p>`:''}
     ${order.budget?`<p class="secondary">買家預算 ${money(order.budget)}</p>`:''}
-    ${order.details?`<p class="secondary">${clean(order.details)}</p>`:''}</section>`;
+    ${order.details?`<p class="secondary">${clean(order.details)}</p>`:''}${orderResolution(order,side)}</section>`;
   const paymentStatus = agent ? (order.paid ? '已付款' : '未付款') : (order.paid ? '款項已付' : '款項未付');
-  const quoteDetails = amount && (!agent || order.stage >= 0) ? `<section class="panel stack"><div class="order-top"><h2>報價明細</h2>${order.stage>=0?`<span class="badge ${order.paid?'green':'amber'}">${paymentStatus}</span>`:''}</div>${order.products?`<div class="order-products">${productList(order.products)}</div>`:''}<div class="price">${price(quote,order.qty)}</div></section>` : '';
+  const quoteDetails = amount && (!agent || order.stage >= 0 || order.buyerAccepted || order.cancelled) ? `<section class="panel stack"><div class="order-top"><h2>報價明細</h2>${order.stage>=0?`<span class="badge ${order.paid?'green':'amber'}">${paymentStatus}</span>`:''}</div>${order.products?`<div class="order-products">${productList(order.products)}</div>`:''}<div class="price">${price(quote,order.qty)}</div></section>` : '';
   return `<div class="back">${button('返回訂單','navigate',{glyph:'back',extra:'data-page="orders"'})}</div>` +
     heading(clean(order.item),agent?'買家 '+clean(order.buyer):'代購訂單進度') +
     `<div class="detail"><div>${summary}${order.stage>=0?timeline(order):''}</div><div>${currentAction}${quoteDetails}</div></div>`;
@@ -620,6 +696,8 @@ function shippingPage(){
 }
 function render(){
   const {side,page,id} = route();
+  const toast = document.querySelector('#toast');
+  if (side === 'buyer' && toast.dataset.agentOnly === 'true') toast.textContent = '';
   document.querySelectorAll('[data-action=role]').forEach(element => {
     element.setAttribute('aria-pressed',String(element.dataset.role === side));
   });
@@ -629,10 +707,32 @@ function render(){
   rail.innerHTML = `<nav class="${side==='buyer'?'buyer-nav':''}" aria-label="${side==='agent'?'代購員導覽':'買家導覽'}">${Object.entries(routes[side]).map(([name,[label,glyph]]) =>
     `<button type="button" class="nav" data-action="navigate" data-page="${name}" ${name===active?'aria-current="page"':''}>${icon(glyph)}${label}</button>`).join('')}</nav><div class="rail-note">${icon('plane')} 東京代購行程</div>`;
   const main = document.querySelector('#main');
-  const pages = {home,orders:()=>ordersPage(side),link:linkPage,request:requestPage,ledger:side==='buyer'?buyerLedgerPage:ledgerPage,shipping:shippingPage,
+  const pages = {home,orders:()=>ordersPage(side),link:linkPage,request:requestPage,ledger:side==='buyer'?buyerLedgerPage:ledgerPage,shipping:shippingPage,points:pointsPage,
     groups:()=>groupsPage(side),group:()=>groupPage(groupId(id),side),'new-group':newGroupPage,order:()=>orderPage(orderId(id),side)};
   main.innerHTML = pages[page]();
   document.title = main.querySelector('h1').textContent + ' | GoGo';
+}
+function showOrderDialog(title,detail,action,label,extra=''){
+  const dialog = document.querySelector('#dialog');
+  dialog.innerHTML = `<div class="stack"><h2 id="order-dialog-title">${title}</h2><p>${detail}</p>
+    <div class="actions">${button('返回','close')}${button(label,action,{primary:true,extra})}</div></div>`;
+  dialog.setAttribute('aria-labelledby','order-dialog-title');
+  dialog.showModal();
+}
+function takeOrder(order){
+  if (availablePoints() < orderFee(order)) return notify('可用點數不足，請先到「我的點數」儲值。',true);
+  order.month = taipeiMonth(new Date());
+  ledgerBuyer = buyerName(order.buyer);
+  advance(order);
+}
+function completeOrder(order,side){
+  if (order.confirmed?.[side]) return;
+  const otherSide = side === 'agent' ? 'buyer' : 'agent';
+  order.confirmed = {...order.confirmed,[side]:true};
+  if (!order.confirmed[otherSide]) return changed('已確認完成，等待對方確認');
+  order.completed = true;
+  recordPoints('扣點',-orderFee(order),order.id);
+  changed('雙方已確認完成');
 }
 function advance(order,tracking){
   order.stage += 1;
@@ -695,8 +795,8 @@ function joinGroup(group,data){
   const now = new Date();
   const order = {id:nextId('GG-',orders,100),groupId:group.id,products:selected,
     item:selected[0].name+(selected.length>1?' 等 '+selected.length+' 項':''),details:'團購行程 '+group.place,
-    qty,buyer,agent:group.agent ?? defaultAgent,store:data.get('store'),branch:data.get('branch').trim(),month:taipeiMonth(now),stage:0,
-    quote:{...quoteDefaults,store:0,groupGoods:productTotal(selected)},paid:false,receipt:false,tracking:'',times:[now.toISOString()]};
+    qty,buyer,agent:group.agent ?? defaultAgent,store:data.get('store'),branch:data.get('branch').trim(),month:taipeiMonth(now),stage:-1,buyerAccepted:true,
+    quote:{...quoteDefaults,store:0,groupGoods:productTotal(selected)},paid:false,receipt:false,tracking:'',times:[]};
   orders.unshift(order);
   ledgerBuyer = buyerName(buyer);
   saveAndGo('buyer','order',order.id,'跟團成功，已建立訂單');
@@ -747,7 +847,7 @@ document.addEventListener('submit',event => {
     const persisted = save();
     go('buyer','order',newOrder.id);
     notify(persisted ? '需求已送出，等待代購員報價' : '需求已送出，資料僅保留於本次開啟');
-  } else if (side === 'agent' && form.id === 'quote' && order?.stage < 0){
+  } else if (side === 'agent' && form.id === 'quote' && order?.stage < 0 && activeOrder(order) && !order.buyerAccepted){
     const quote = quoteValues(form);
     if (totals(quote,order.qty).total < 0){
       form.elements.adjustment.setCustomValidity('報價合計須為零元以上。');
@@ -757,7 +857,7 @@ document.addEventListener('submit',event => {
     order.quote = quote;
     order.stage = -1;
     changed('已送出報價，等待買家確認');
-  } else if (side === 'agent' && form.id === 'shipping-form' && order?.stage === 2){
+  } else if (side === 'agent' && form.id === 'shipping-form' && order?.stage === 2 && activeOrder(order)){
     const tracking = fields.tracking.trim();
     if (!tracking){
       form.elements.tracking.setCustomValidity('請輸入寄件單號。');
@@ -774,6 +874,8 @@ document.addEventListener('click',async event => {
   const {action,page,side:targetSide,role,id:targetId} = target.dataset;
   const current = route();
   const order = orderId(targetId ?? current.id);
+  const onActiveOrder = current.page === 'order' && order && order.id === current.id && activeOrder(order);
+  const onPointsPage = current.side === 'agent' && current.page === 'points';
   if (action === 'navigate') go(targetSide ?? current.side,page);
   else if (action === 'open') go(current.side,'order',targetId);
   else if (action === 'open-group') go(current.side,'group',targetId);
@@ -813,11 +915,33 @@ document.addEventListener('click',async event => {
       else if (!document.execCommand('copy')) throw new Error('clipboard unavailable');
       notify('已複製需求單連結');
     } catch { notify('已選取連結，請使用裝置的複製功能。'); }
-  } else if (action === 'accept' && current.side === 'buyer' && order?.stage === -1){
-    order.month = taipeiMonth(new Date());
+  } else if (action === 'accept' && current.side === 'buyer' && onActiveOrder && order.stage === -1 && !order.buyerAccepted){
+    order.buyerAccepted = true;
     ledgerBuyer = buyerName(order.buyer);
-    advance(order);
-  } else if (action === 'advance' && current.side === 'agent' && [0,1,3].includes(order?.stage)){
+    changed('需求已確認，等待代購員接單');
+  } else if (action === 'take-order' && current.side === 'agent' && onActiveOrder && order.stage === -1 && order.buyerAccepted){
+    takeOrder(order);
+  } else if (action === 'complete-order' && onActiveOrder && order.stage === 4){
+    completeOrder(order,current.side);
+  } else if (action === 'review-cancel-order' && onActiveOrder){
+    showOrderDialog('確定取消訂單？','取消後，雙方無法再更新進度。','cancel-order','確認取消',`data-id="${order.id}"`);
+  } else if (action === 'cancel-order' && onActiveOrder && targetId === current.id){
+    document.querySelector('#dialog').close();
+    order.cancelled = true;
+    recordPoints('已取消・未扣點',0,order.id);
+    changed('訂單已取消');
+  } else if (action === 'review-top-up' && onPointsPage && topUpPlans.includes(Number(target.dataset.points))){
+    const amount = Number(target.dataset.points);
+    showOrderDialog('示意：正式版串金流',`Prototype 將在此裝置加入 ${pointCount(amount)}，全程離線。`,
+      'top-up','確認示意儲值',`data-points="${amount}"`);
+  } else if (action === 'top-up' && onPointsPage && topUpPlans.includes(Number(target.dataset.points))){
+    const dialog = document.querySelector('#dialog');
+    if (!dialog.open) return;
+    dialog.close();
+    const amount = Number(target.dataset.points);
+    recordPoints('儲值',amount);
+    changed(`示意儲值完成，已加入 ${pointCount(amount)}`,true);
+  } else if (action === 'advance' && current.side === 'agent' && onActiveOrder && [0,1,3].includes(order.stage)){
     advance(order);
   } else if (action === 'paid' && current.side === 'agent' && order?.stage >= 0 && !order.paid){
     order.paid = true;
@@ -834,6 +958,7 @@ window.addEventListener('storage',event => {
     const state = readState();
     orders = state?.orders ?? seed();
     groups = state?.groups ?? seedGroups();
+    points = state?.points ?? seedPoints();
     render();
   }
 });
