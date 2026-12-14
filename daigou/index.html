@@ -98,10 +98,18 @@ textarea{resize:vertical}
 .form-panel{max-width:690px}
 .standalone{max-width:1080px}
 .empty{padding:20px}
-.ledger{padding:14px 20px;display:grid;grid-template-columns:minmax(0,1.4fr) repeat(3,minmax(0,1fr)) auto;gap:12px;align-items:center}
-.shipping{padding:14px 20px;display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) auto;gap:12px;align-items:center}
+.ledger{padding:14px 20px;display:grid;grid-template-columns:minmax(0,1.4fr) repeat(3,minmax(0,1fr)) 200px;gap:12px;align-items:center}
+.shipping{padding:14px 20px;display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) 200px;gap:12px;align-items:center}
 .ledger small,.shipping small{display:block}
 .ledger strong,.shipping strong{font-size:14px}
+.ledger-filter{width:min(100%,240px)}
+.ledger-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 12px;align-items:center;padding:12px 20px}
+.ledger-row small{display:block}
+.ledger-row .badge{margin-inline-start:6px}
+.ledger-sections{display:grid;gap:16px}
+.ledger-sections .metrics{margin:0}
+.ledger-sections .metric:nth-child(4){border-left:0}
+.ledger-sections .metric:nth-child(n+4){border-top:1px solid var(--line)}
 .group-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
 .group-meta{display:flex;flex-wrap:wrap;gap:6px 16px;color:var(--muted);font-size:14px}
 .group-meta .icon{width:17px;height:17px;margin-right:5px;color:var(--blue)}
@@ -124,7 +132,7 @@ dialog::backdrop{background:#14264378}
  .shell{display:block}
  .rail{padding:5px 15px;border-right:0;border-bottom:1px solid var(--line)}
  .rail nav{grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
- .rail nav.buyer-nav{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .rail nav.buyer-nav{grid-template-columns:repeat(4,minmax(0,1fr))}
  .nav{justify-content:center;gap:6px;padding:0 5px;font-size:14px}
  .rail-note{display:none}
  main{padding:24px 20px 36px}
@@ -158,10 +166,13 @@ dialog::backdrop{background:#14264378}
  .detail{grid-template-columns:1fr;gap:12px}
  .detail>div{gap:12px}
  .summary{gap:8px}
- .ledger,.shipping{grid-template-columns:repeat(3,minmax(0,1fr));padding:12px;gap:8px}
- .ledger>div:first-child,.shipping>div:first-child{grid-column:1/-1}
+ .ledger{grid-template-columns:repeat(3,minmax(0,1fr));padding:12px;gap:8px}
+ .ledger>div:first-child{grid-column:1/-1}
  .ledger>.actions{grid-column:1/-1;justify-self:start}
- .shipping>.badge{justify-self:start;grid-column:span 2}
+ .ledger-row{padding:12px;grid-template-columns:repeat(2,minmax(0,1fr))}
+ .ledger-row>div:first-child{grid-column:1/-1}
+ .shipping{grid-template-columns:minmax(0,1fr);padding:12px;gap:8px}
+ .shipping>div:nth-child(2)>strong{display:block;white-space:nowrap;overflow-x:auto}
  .group-grid{grid-template-columns:1fr;gap:12px}
  .product-row:not(.product-qty)>label:first-child{grid-column:1/-1}
  .product-row:not(.product-qty){grid-template-columns:minmax(0,1fr) auto}
@@ -202,10 +213,11 @@ const icon = name => `<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="
 const steps = ['已接單','已購買','帶回台灣','已寄出超商','已取貨'];
 const nextLabels = ['標記已購買','標記帶回台灣','登記超商寄件','標記已取貨'];
 const stores = ['7-ELEVEN','全家','萊爾富','OK 超商'];
-const month = '2026-12';
-const sampleTime = n => `2026-12-${n}T10:00:00+08:00`;
 const dateLabel = new Intl.DateTimeFormat('zh-TW',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false,timeZone:'Asia/Taipei'});
 const taipeiDay = new Intl.DateTimeFormat('sv-SE',{dateStyle:'short',timeZone:'Asia/Taipei'});
+const taipeiMonth = date => taipeiDay.format(date).slice(0,7);
+const defaultAgent = '小安（東京）';
+const seoulAgent = '阿哲（首爾）';
 const money = n => 'NT$ ' + new Intl.NumberFormat('zh-TW').format(n);
 const clean = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const totals = (quote, qty) => {
@@ -216,31 +228,33 @@ const totals = (quote, qty) => {
 };
 const quoteDefaults = {local:0,rate:.218,percent:15,international:0,store:60,adjustment:0};
 function seed(){
-  const make = (id, item, buyer, store, stage, local, international, days, paid=false, tracking='') => ({
-    id,item,buyer,store,stage,qty:1,month,paid,tracking, receipt:stage >= 1, details:'', budget:0,
-    quote:{...quoteDefaults,local,international}, times:days.map(sampleTime)
+  const make = (id, item, buyer, store, stage, local, international, dates, paid=false, tracking='', agent=defaultAgent) => ({
+    id,item,buyer,store,stage,agent,qty:1,month:`2026-${dates[0].slice(0,2)}`,paid,tracking, receipt:stage >= 1, details:'', budget:0,
+    quote:{...quoteDefaults,local,international}, times:dates.map(date => `2026-${date}T10:00:00+08:00`)
   });
   return [
-    make('GG-0104','抹茶夾心餅乾','周小姐','7-ELEVEN',1,2400,120,[20,21]),
-    make('GG-0103','木質香氛護手霜','陳小姐','全家',3,3200,160,[20,21,26,27],true,'GG2412270316'),
-    make('GG-0102','輕量折疊購物袋','林先生','7-ELEVEN',0,1800,80,[21]),
-    make('GG-0101','手沖咖啡濾杯','王小姐','全家',4,4200,180,[20,21,26,27,29],true,'GG2412270128')
+    make('GG-0104','抹茶夾心餅乾','周小姐','7-ELEVEN',1,2400,120,['12-10','12-11']),
+    make('GG-0103','木質香氛護手霜','陳小姐','全家',3,3200,160,['12-02','12-03','12-08','12-09'],true,'GG2412270316'),
+    make('GG-0102','輕量折疊購物袋','林先生','7-ELEVEN',0,1800,80,['12-03']),
+    make('GG-0101','手沖咖啡濾杯','王小姐','全家',4,4200,180,['12-02','12-03','12-08','12-09','12-11'],true,'GG2412270128'),
+    make('GG-0100','保濕面膜組','周小姐','全家',4,5000,110,['11-15','11-16','11-20','11-21','11-23'],true,'GG2411230142',seoulAgent),
+    make('GG-0099','焙茶茶包','周小姐','7-ELEVEN',4,800,60,['11-11','11-12','11-15','11-16','11-19'],true,'GG2411190163')
   ];
 }
 function seedGroups(){
   const today = Date.parse(taipeiDay.format(new Date()));
   const day = offset => new Date(today + offset * 86400000).toISOString().slice(0,10);
-  const make = (id,place,start,end,deadline,capacity,items) => ({
-    id,place,start:day(start),end:day(end),deadline:day(deadline),capacity,
+  const make = (id,place,start,end,deadline,capacity,items,agent=defaultAgent) => ({
+    id,place,agent,start:day(start),end:day(end),deadline:day(deadline),capacity,
     items:items.map(([name,price]) => ({name,price})),closed:false
   });
   return [
     make('TG-0001','日本・東京',6,12,4,8,[['抹茶夾心餅乾',360],['輕量折疊購物袋',420],['柚子護手霜',510],['焙茶茶包',280]]),
-    make('TG-0002','韓國・首爾',25,29,22,6,[['海苔脆片',230],['保濕面膜組',580],['帆布小包',450]]),
+    make('TG-0002','韓國・首爾',25,29,22,6,[['海苔脆片',230],['保濕面膜組',580],['帆布小包',450]],seoulAgent),
     make('TG-0003','日本・大阪',-3,1,-5,5,[['焦糖奶油餅乾',390],['隨身餐具組',330],['玄米茶包',260]])
   ];
 }
-const key = 'gogo-3275-v2';
+const key = 'gogo-3275-v3';
 function readState(){
   try {
     const value = JSON.parse(localStorage.getItem(key));
@@ -251,6 +265,7 @@ function readState(){
 const initialState = readState();
 let orders = initialState?.orders ?? seed();
 let groups = initialState?.groups ?? seedGroups();
+let ledgerBuyer = '';
 let toastTimer;
 function notify(message){
   const toast = document.querySelector('#toast');
@@ -269,7 +284,7 @@ function changed(message){
 }
 const routes = {
   agent:{home:['總覽','home'],orders:['訂單','box'],link:['接單表單','link'],groups:['開團','plus'],ledger:['記帳','wallet'],shipping:['物流','truck']},
-  buyer:{orders:['我的訂單','box'],request:['填寫需求','plus'],groups:['找團','search']}
+  buyer:{orders:['我的訂單','box'],request:['填寫需求','plus'],groups:['找團','search'],ledger:['我的記帳','wallet']}
 };
 const orderId = id => orders.find(order => order.id === id);
 const groupId = id => groups.find(group => group.id === id);
@@ -302,7 +317,8 @@ function metric(label,value,glyph){
   return `<div class="metric"><span>${icon(glyph)}${label}</span><strong>${value}</strong></div>`;
 }
 function monthSummary(){
-  const current = orders.filter(order => order.month === month && order.stage >= 0);
+  const month = taipeiMonth(new Date());
+  const current = establishedOrders().filter(order => order.month === month);
   return current.reduce((sum,order) => {
     const {cost,total} = totals(order.quote,order.qty);
     if (order.stage >= 1) sum.cost += cost;
@@ -514,15 +530,74 @@ function orderPage(order,side){
     heading(clean(order.item),agent?'買家 '+clean(order.buyer):'代購訂單進度') +
     `<div class="detail"><div>${summary}${order.stage>=0?timeline(order):''}</div><div>${currentAction}${invoice}</div></div>`;
 }
+const establishedOrders = () => orders.filter(order => order.stage >= 0);
+function ledgerTotals(list,groupBy){
+  const groups = new Map();
+  for (const order of list){
+    const key = groupBy(order);
+    if (!groups.has(key)) groups.set(key,{name:order.buyer,total:0,received:0,due:0,qty:0,count:0,latest:''});
+    const entry = groups.get(key);
+    const {total} = totals(order.quote,order.qty);
+    const firstTime = order.times[0];
+    const day = firstTime ? taipeiDay.format(new Date(firstTime)) : '';
+    entry.total += total;
+    entry[order.paid ? 'received' : 'due'] += total;
+    entry.qty += order.qty;
+    entry.count += 1;
+    if (day > entry.latest) entry.latest = day;
+  }
+  return groups;
+}
+const bySpend = (a,b) => b.total-a.total || b.count-a.count || b.latest.localeCompare(a.latest);
+const byFrequency = (a,b) => b.count-a.count || bySpend(a,b);
+const ledgerCell = (label,value) => `<div><small>${label}</small><strong>${value}</strong></div>`;
+function buyerLedgerPage(){
+  const buyers = new Map();
+  for (const order of orders){
+    const name = buyerName(order.buyer);
+    if (!buyers.has(name)) buyers.set(name,order.buyer);
+  }
+  const selected = buyers.has(ledgerBuyer) ? ledgerBuyer : buyers.keys().next().value;
+  const options = Array.from(buyers,([name,label]) => `<option value="${clean(name)}"${name===selected?' selected':''}>${clean(label)}</option>`).join('');
+  const filter = buyers.size ? `<label class="ledger-filter">買家稱呼<select id="ledger-buyer">${options}</select></label>` : '';
+  const list = establishedOrders().filter(order => buyerName(order.buyer) === selected);
+  const months = ledgerTotals(list,order => order.month);
+  const overall = ledgerTotals(list,() => 'all').get('all');
+  const monthly = months.get(taipeiMonth(new Date()));
+  const agents = Array.from(ledgerTotals(list,order => order.agent ?? defaultAgent),([name,entry]) => ({...entry,name}));
+  const [topSpend] = agents.toSorted(bySpend);
+  const [topFrequency] = agents.toSorted(byFrequency);
+  const monthRows = Array.from(months.keys()).sort().reverse().map(month => {
+    const {total,received,due} = months.get(month);
+    const [year,number] = month.split('-');
+    return `<li class="ledger-row"><div><strong>${clean(year)} 年 ${Number(number)} 月</strong><small>合計 ${money(total)}</small></div>
+      ${ledgerCell('已收款',money(received))}${ledgerCell('未收款',money(due))}</li>`;
+  }).join('');
+  return heading('我的記帳','只計入已成立的訂單。',filter) + `<div class="ledger-sections">
+    <section class="metrics" aria-label="花費摘要">${metric('本月花費',money(monthly?.total ?? 0),'calendar')}${metric('累計花費',money(overall?.total ?? 0),'wallet')}${metric('已買件數',`${overall?.qty ?? 0} 件`,'box')}${metric('訂單數',`${overall?.count ?? 0} 筆`,'receipt')}${metric('已收款',money(overall?.received ?? 0),'check')}${metric('未收款',money(overall?.due ?? 0),'clock')}</section>
+    <section class="panel stack"><h2>最常跟的代購員</h2>${overall ? `<div class="fields">
+      ${ledgerCell('依金額',`${clean(topSpend.name)} ・ ${money(topSpend.total)}`)}
+      ${ledgerCell('依訂單數',`${clean(topFrequency.name)} ・ ${topFrequency.count} 筆`)}</div>` : '<p class="secondary">目前沒有已成立的訂單。</p>'}</section>
+    <section class="panel list-panel"><div class="section-head"><h2>每月花費</h2></div>${monthRows ? `<ul class="rows">${monthRows}</ul>` : '<p class="empty secondary">目前沒有每月花費。</p>'}</section></div>`;
+}
+function customerRanking(list){
+  const buyers = Array.from(ledgerTotals(list,order => buyerName(order.buyer)).values());
+  const [mostFrequent] = buyers.toSorted(byFrequency);
+  const lines = buyers.sort(bySpend).slice(0,5).map((entry,index) => `<li class="ledger-row">
+    <div><strong>${index+1}. ${clean(entry.name)}</strong>${index===0?'<span class="badge">最愛買家</span>':''}<small>最近下單 ${entry.latest || '—'}</small></div>
+    ${ledgerCell('消費金額',money(entry.total))}${ledgerCell('訂單數',`${entry.count} 筆`)}</li>`).join('');
+  return `<section class="panel list-panel"><div class="section-head"><h2>熟客排行</h2><p class="secondary">按累計消費排序，包含未收款訂單</p></div>
+    ${mostFrequent ? `<p class="section-head secondary">下單最頻繁：${clean(mostFrequent.name)}（${mostFrequent.count} 筆）</p><ol class="rows">${lines}</ol>` : '<p class="empty secondary">目前沒有已成立的訂單。</p>'}</section>`;
+}
 function ledgerPage(){
   const summary = monthSummary();
-  const list = orders.filter(order => order.month === month && order.stage >= 0);
+  const list = establishedOrders();
   const lines = list.map(order => {
     const amount = totals(order.quote,order.qty);
     const cost = order.stage >= 1 ? amount.cost : 0;
     const received = order.paid ? amount.total : 0;
     const value = label => `data-id="${order.id}" aria-label="${label} ${order.id}"`;
-    return `<li class="ledger"><div><strong>${clean(order.item)}</strong><small>${order.id}</small></div>
+    return `<li class="ledger"><div><strong>${clean(order.item)}</strong><small>${order.id} ・ ${clean(order.buyer)}</small><small>報價 ${money(amount.total)}</small></div>
       <div><small>成本</small><strong>${money(cost)}</strong></div>
       <div><small>收款</small><strong>${money(received)}</strong></div>
       <div><small>利潤</small><strong>${order.paid ? money(received-amount.cost) : '待收款'}</strong></div>
@@ -530,7 +605,8 @@ function ledgerPage(){
   }).join('');
   return heading('記帳','本月利潤只加總已收款訂單的「收款 − 成本」。') +
     `<section class="metrics">${metric('本月成本',money(summary.cost),'box')}${metric('本月收款',money(summary.received),'wallet')}${metric('本月利潤',money(summary.profit),'chart')}</section>
-    <section class="panel list-panel"><div class="section-head"><h2>12 月訂單明細</h2></div>${lines?`<ul class="rows">${lines}</ul>`:'<p class="empty secondary">目前沒有已接單的訂單。</p>'}</section>`;
+    <div class="ledger-sections">${customerRanking(list)}
+    <section class="panel list-panel"><div class="section-head"><h2>訂單明細</h2></div>${lines?`<ul class="rows">${lines}</ul>`:'<p class="empty secondary">目前沒有已接單的訂單。</p>'}</section></div>`;
 }
 function shippingPage(){
   const lines = orders.filter(order => order.stage >= 3).map(order => `<li class="shipping">
@@ -551,7 +627,7 @@ function render(){
   rail.innerHTML = `<nav class="${side==='buyer'?'buyer-nav':''}" aria-label="${side==='agent'?'代購員導覽':'買家導覽'}">${Object.entries(routes[side]).map(([name,[label,glyph]]) =>
     `<button type="button" class="nav" data-action="navigate" data-page="${name}" ${name===active?'aria-current="page"':''}>${icon(glyph)}${label}</button>`).join('')}</nav><div class="rail-note">${icon('plane')} 東京代購行程</div>`;
   const main = document.querySelector('#main');
-  const pages = {home,orders:()=>ordersPage(side),link:linkPage,request:requestPage,ledger:ledgerPage,shipping:shippingPage,
+  const pages = {home,orders:()=>ordersPage(side),link:linkPage,request:requestPage,ledger:side==='buyer'?buyerLedgerPage:ledgerPage,shipping:shippingPage,
     groups:()=>groupsPage(side),group:()=>groupPage(groupId(id),side),'new-group':newGroupPage,order:()=>orderPage(orderId(id),side)};
   main.innerHTML = pages[page]();
   document.title = main.querySelector('h1').textContent + ' | GoGo';
@@ -587,7 +663,7 @@ function createGroup(data){
     return notify('請確認回程日不早於出發日，截止日介於今天與回程日之間。');
   }
   if (!Number.isInteger(capacity) || capacity<1 || capacity>999) return notify('請輸入有效的跟團名額。');
-  const group = {id:nextId('TG-',groups),place,start,end,deadline,capacity,items,closed:false};
+  const group = {id:nextId('TG-',groups),place,start,end,deadline,capacity,items,agent:defaultAgent,closed:false};
   groups.unshift(group);
   saveAndGo('agent','group',group.id,'團購已發布');
 }
@@ -614,17 +690,26 @@ function joinGroup(group,data){
   }
   const selected = products.filter(({qty}) => qty>0);
   const qty = selected.reduce((sum,item) => sum+item.qty,0);
+  const now = new Date();
   const order = {id:nextId('GG-',orders,100),groupId:group.id,products:selected,
     item:selected[0].name+(selected.length>1?' 等 '+selected.length+' 項':''),details:'團購行程 '+group.place,
-    qty,buyer,store:data.get('store'),branch:data.get('branch').trim(),month,stage:0,
-    quote:{...quoteDefaults,store:0,groupGoods:productTotal(selected)},paid:false,receipt:false,tracking:'',times:[new Date().toISOString()]};
+    qty,buyer,agent:group.agent ?? defaultAgent,store:data.get('store'),branch:data.get('branch').trim(),month:taipeiMonth(now),stage:0,
+    quote:{...quoteDefaults,store:0,groupGoods:productTotal(selected)},paid:false,receipt:false,tracking:'',times:[now.toISOString()]};
   orders.unshift(order);
+  ledgerBuyer = buyerName(buyer);
   saveAndGo('buyer','order',order.id,'跟團成功，已建立訂單');
 }
 function updateProductRows(){
   const buttons = document.querySelectorAll('#product-rows [data-action=remove-product]');
   buttons.forEach(button => { button.hidden = buttons.length===1; });
 }
+document.addEventListener('change',event => {
+  if (event.target.id === 'ledger-buyer'){
+    ledgerBuyer = event.target.value;
+    render();
+    document.querySelector('#ledger-buyer').focus();
+  }
+});
 document.addEventListener('input',event => {
   const form = event.target.form;
   if (form?.id === 'quote') {
@@ -653,9 +738,10 @@ document.addEventListener('submit',event => {
       }
     }
     const newOrder = {id:nextId('GG-',orders,100),item:fields.item.trim(),details:fields.details.trim(),qty:Number(fields.qty),
-      budget:Number(fields.budget),buyer:fields.buyer.trim() || '新買家',store:fields.store,branch:fields.branch.trim(),month,
+      budget:Number(fields.budget),buyer:fields.buyer.trim() || '新買家',agent:defaultAgent,store:fields.store,branch:fields.branch.trim(),month:taipeiMonth(new Date()),
       stage:-2,quote:null,paid:false,receipt:false,tracking:'',times:[]};
     orders.unshift(newOrder);
+    ledgerBuyer = buyerName(newOrder.buyer);
     const persisted = save();
     go('buyer','order',newOrder.id);
     notify(persisted ? '需求已送出，等待代購員報價' : '需求已送出，資料僅保留於本次開啟');
@@ -713,6 +799,7 @@ document.addEventListener('click',async event => {
     }
   } else if (action === 'role' && role !== current.side){
     if (current.page === 'order') go(role,'order',current.id);
+    else if (current.page === 'ledger') go(role,'ledger');
     else if (current.page === 'request' || current.page === 'link') go(role,role==='buyer'?'request':'link');
     else go(role,role==='buyer'?'orders':'home');
   } else if (action === 'copy'){
@@ -725,6 +812,8 @@ document.addEventListener('click',async event => {
       notify('已複製需求單連結');
     } catch { notify('已選取連結，請使用裝置的複製功能。'); }
   } else if (action === 'accept' && current.side === 'buyer' && order?.stage === -1){
+    order.month = taipeiMonth(new Date());
+    ledgerBuyer = buyerName(order.buyer);
     advance(order);
   } else if (action === 'advance' && current.side === 'agent' && [0,1,3].includes(order?.stage)){
     advance(order);
