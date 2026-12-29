@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>會員名單自助匯出</title>
+<meta name="claude:search" content="給品牌會員團隊的受眾名單自助工具概念原型，全部使用假資料。行銷人員選擇購買品類、時間、次數、通路與會員狀態，看到即時人數與資料日期，再匯出 CSV 給 CRM。另有測試後台可切換資料過期、權限不足、匯出失敗，並記錄使用者測試。鋼灰、黑白與紅色的控制台風格。">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600&family=Noto+Sans+TC:wght@400;500;700&display=swap">
+<style>
+/* 控制台：左邊細長條件列，右邊一個主讀數 */
+:root{color-scheme:light dark;--bg:light-dark(#d5dbe0,#16191c);--panel:light-dark(#fff,#22272b);--ink:light-dark(#0d0f11,#f1f4f6);--mute:light-dark(#4b545b,#a9b3ba);--line:light-dark(#b4bdc4,#3b434a);--read:light-dark(#0d0f11,#000);--red:#e8251a;--redt:light-dark(#c01a10,#ff7a70)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}html{scroll-padding-block:12px 84px}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Inter Tight","Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(26px,4vw,38px);line-height:1.15}h2{font-size:20px;line-height:1.3}
+.wrap{max-width:1240px;margin:auto;padding:0 max(16px,3vw)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{min-height:44px;padding:8px 18px;border:1px solid var(--ink);background:none;border-radius:4px;cursor:pointer;font-weight:500}
+button.go{background:var(--red);border-color:var(--red);color:#fff;font-weight:700}
+button:disabled{opacity:.45;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--redt);outline-offset:2px}
+input[type=text],select,textarea{width:100%;min-height:44px;padding:8px 12px;background:var(--panel);border:1px solid var(--line);border-radius:4px}
+.mute{color:var(--mute);font-size:14px}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{background:var(--panel);border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;flex-wrap:wrap;gap:4px 24px;align-items:center;justify-content:space-between;padding-block:8px}
+nav{display:flex;gap:4px}nav a{padding:10px 12px;color:var(--mute);text-decoration:none;font-weight:500;border-bottom:3px solid transparent}
+nav a[aria-current]{color:var(--ink);border-color:var(--red)}
+#task{background:var(--ink);color:var(--bg)}#task .wrap{padding-block:14px;display:flex;flex-wrap:wrap;gap:4px 20px;justify-content:space-between}
+</style>
+<header class="top"><div class="wrap">
+<p class="mute">概念原型，會員與消費紀錄都是假資料</p>
+<nav aria-label="頁面" id="nav" hidden><a href="#list" id="nl">回到客戶畫面</a></nav>
+</div></header>
+<div id="task" role="status" hidden><div class="wrap"><strong id="taskT"></strong><span id="taskS"></span></div></div>
+
+<main id="list-view">
+<style>
+.head{padding-block:28px 20px;display:flex;flex-wrap:wrap;gap:12px 32px;align-items:end;justify-content:space-between}
+.head div+div{display:flex;flex-wrap:wrap;gap:8px}
+.desk{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:16px;align-items:stretch}
+.strips{display:grid;gap:8px;align-content:start}
+details summary{cursor:pointer;padding:12px 16px;font-weight:500;min-height:44px}#more[open]{display:grid;gap:8px}
+fieldset{margin:0;border:0;background:var(--panel);padding:14px 16px;display:grid;grid-template-columns:9em minmax(0,1fr);gap:8px 12px;border-radius:4px;align-items:center}
+fieldset b{font-weight:700;float:left}
+.opts{display:flex;flex-wrap:wrap;gap:6px}
+.opts label{position:relative;display:inline-flex;align-items:center;min-height:44px;padding:6px 14px;border:1px solid var(--line);border-radius:4px;cursor:pointer}
+.opts input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer}
+.opts label:has(:checked){background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:500}
+.opts label:has(:focus-visible){outline:3px solid var(--redt);outline-offset:2px}
+.read{background:var(--read);color:#fff;border-radius:4px;padding:22px;display:flex;flex-direction:column;gap:16px}
+.read .mute{color:#b3bdc4}.big{font-size:clamp(72px,11vw,136px);line-height:.95;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:-.03em}
+.fun{display:grid;gap:10px}.fun div{display:grid;grid-template-columns:1fr auto;font-size:14px;gap:2px 10px}
+.fun i{grid-column:1/-1;height:8px;background:#30373c;display:block}.fun i::before{content:"";display:block;height:100%;width:var(--w);background:#d5dbe0;transition:width .25s}.fun div:last-child i::before{background:var(--red)}
+.read button{border-color:#fff}.read .go{border-color:var(--red);min-height:54px;font-size:18px}
+.msg{border:1px solid #fff;border-radius:4px;padding:14px;display:grid;gap:10px}.msg.bad{border-color:var(--red);background:#3a0d0a}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.sec{margin-top:16px;background:var(--panel);padding:20px;border-radius:4px}
+table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:start;padding:9px 14px 9px 0;border-bottom:1px solid var(--line);white-space:nowrap}
+.h{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px 20px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+#bar{display:none}
+@media(max-width:760px){.desk{grid-template-columns:minmax(0,1fr)}fieldset{grid-template-columns:minmax(0,1fr)}.h{grid-template-columns:minmax(0,1fr) auto}.h button{grid-column:1/-1}
+#bar{display:flex;position:fixed;inset:auto 0 0;background:#000;color:#fff;padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));justify-content:space-between;align-items:center;z-index:5}#bar b{font-size:26px}#list-view{padding-bottom:70px}}
+</style>
+<div class="wrap">
+<div class="head"><div><h1>你想找哪些會員？</h1><p class="mute">回答 3 個問題，拿到一份可以聯絡的名單</p></div>
+<div><button id="p1">範例：常買母嬰用品</button><button id="p2">範例：在藥妝店買保健品</button><button id="clr">重選</button></div></div>
+<div class="desk">
+<div class="strips" id="strips"></div>
+<section class="read" id="read" aria-label="名單結果">
+<div><p id="say"></p><p class="big" id="num" aria-live="polite"></p></div>
+<div class="fun" id="fun"></div>
+<p class="mute" id="fresh"></p>
+<div id="act"></div>
+</section>
+</div>
+<details class="sec" id="inside"><summary style="padding-inline:0">名單裡有什麼？</summary><p class="mute">只有會員代碼，沒有姓名、電話，也看不到單張發票。</p><div class="scroll"><table><thead><tr><th>會員代碼</th><th>標籤</th><th>標籤版本</th><th>資料日期</th><th>名單編號</th></tr></thead><tbody id="prev"></tbody></table></div></details>
+<section class="sec"><h2>之前拿過的名單</h2><p class="mute" style="margin-bottom:12px">每週一有新資料，按一下就能用同樣條件拿新名單。第一筆是範例。</p><div id="hist"></div></section>
+<div style="height:32px"></div>
+</div>
+<div id="bar"><span><b id="num2"></b> 位會員</span><button class="go" id="jump">看結果</button></div>
+</main>
+
+<main id="host-view" hidden>
+<style>
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
+.two .sec{margin:0}.case{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;align-items:center;padding:14px 0;border-top:1px solid var(--line)}
+.case p{grid-column:1}.case button{grid-row:1/3;grid-column:2}
+.f{display:grid;gap:12px;margin-top:14px}.f label{display:grid;gap:4px;font-weight:500}
+.log{padding:14px 0;border-top:1px solid var(--line)}
+@media(max-width:760px){.two{grid-template-columns:minmax(0,1fr)}}
+</style>
+<div class="wrap" style="padding-bottom:40px">
+<div class="head"><div><h1>測試後台</h1><p class="mute">只給做測試的人用，客戶不會看到。按開始後把手機交給對方，不要解說。</p></div></div>
+<div class="two">
+<section class="sec"><h2>請一個人試用</h2>
+<p style="margin-top:10px">任務：找出最近 90 天買過保健品、但超過半年沒跟你買的會員，拿到名單。</p>
+<p class="mute" style="margin-top:6px">通過標準（暫定）：3 分鐘內完成、條件正確、沒有提示</p>
+<div class="f" id="startF"><label>受測者代號<input type="text" id="who" placeholder="例如：會員行銷，3 年經驗" autocomplete="off"></label><button class="go" id="start">開始測試</button></div>
+<div class="f" id="endF" hidden><p id="runS"></p><label>過程中給了幾次提示<select id="help"><option>沒有</option><option>1 次</option><option>2 次以上</option></select></label><label>對方說了什麼、卡在哪裡<textarea id="quote" rows="4"></textarea></label><button class="go" id="save">儲存這次測試</button><button id="drop">不保留，重新開始</button></div>
+</section>
+<section class="sec"><h2>看看出錯時的畫面</h2><p class="mute" style="margin-bottom:12px">按「試跑」會回到客戶畫面</p><div id="cases"></div></section>
+</div>
+<section class="sec"><div class="row" style="justify-content:space-between;align-items:center"><h2>測試紀錄</h2><button id="copyL">複製全部紀錄</button></div><p class="mute" style="margin-bottom:12px">只存在這個瀏覽器，測完請複製留存</p><div id="logs"></div></section>
+</div>
+</main>
+<div id="toast" role="status" hidden style="position:fixed;left:16px;right:16px;bottom:84px;margin:auto;max-width:420px;background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:4px;z-index:9;text-align:center;pointer-events:none"></div>
+
+<script>
+{
+const $=i=>document.getElementById(i), esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const F={
+ cat:['他們買過什麼？',[['health','保健品'],['baby','母嬰用品'],['pet','寵物用品'],['beauty','美妝保養'],['coffee','咖啡茶飲'],['sport','運動用品']]],
+ days:['什麼時候買的？',[[30,'最近 30 天'],[90,'最近 90 天'],[180,'最近 180 天']]],
+ n:['買了幾次？',[[1,'1 次以上'],[2,'2 次以上'],[3,'3 次以上']]],
+ ch:['在哪裡買的？',[['all','都可以'],['cvs','超商'],['mart','量販超市'],['drug','藥妝'],['ec','電商']]],
+ st:['最近有跟你買嗎？',[['all','都可以'],['active','半年內有買'],['sleep','超過半年沒買']]]};
+const lab=(k,v)=>(F[k][1].find(o=>o[0]===v)||[])[1]||'';
+const EMPTY={cat:null,days:90,n:1,ch:'all',st:'all'}, UP=4000, MIN=50;
+const CASES=[['ok','正常匯出','檔案筆數等於畫面人數，且欄位都有資料日期與批次編號'],['stale','資料過期','資料超過 7 天未更新時不能匯出，並顯示最後更新日'],['role','權限不足','檢視者看得到人數，但不能匯出，也拿不到檔案'],['fail','匯出失敗','不產生不完整的檔案，條件保留，重試後成功且只留一筆紀錄']];
+
+// 固定種子的假資料：2,400 位可比對會員
+let seed=20261222;const R=()=>{seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const pick=a=>a[Math.floor(R()*a.length)];
+const M=Array.from({length:2400},()=>{const buys=[];for(const [c] of F.cat[1])if(R()<.32)for(let k=1+Math.floor(R()*6);k--;)buys.push([c,Math.floor(R()*190),pick(['cvs','mart','drug','ec'])]);
+ return{id:'mk_'+Math.floor(R()*2**32).toString(16).padStart(8,'0'),sleep:R()<.35,buys}});
+const query=(q,shift=0)=>q.cat?M.filter(m=>(q.st==='all'||(q.st==='sleep')===m.sleep)&&m.buys.filter(b=>b[0]===q.cat&&b[1]>=shift&&b[1]<q.days+shift&&(q.ch==='all'||b[2]===q.ch)).length>=q.n):[];
+
+const two=n=>String(n).padStart(2,'0'), ymd=d=>d.getFullYear()+'-'+two(d.getMonth()+1)+'-'+two(d.getDate());
+const back=n=>{const d=new Date();d.setDate(d.getDate()-n);return d};
+const sinceMon=(new Date().getDay()+6)%7;
+const text=q=>`${lab('days',q.days)}${q.ch==='all'?'':'在'+lab('ch',q.ch)}買過${lab('cat',q.cat)}${q.n>1?' '+lab('n',q.n):''}${q.st==='all'?'':q.st==='sleep'?'，而且超過半年沒跟你買':'，而且半年內有跟你買'}的會員`;
+const seedQ={...EMPTY,cat:'baby',n:2};
+let S={q:{cat:'health',days:90,n:1,ch:'all',st:'all'},scn:'ok',phase:'idle',failed:false,asked:false,file:null,hist:[{q:seedQ,date:ymd(back(sinceMon+7)),n:query(seedQ,7).length}],t:null,logs:[]};
+try{S.logs=JSON.parse(localStorage.getItem('proto-logs')||'[]')}catch{}
+let dl=null;
+
+const age=()=>S.scn==='stale'?sinceMon+14:sinceMon, dataDate=()=>ymd(back(age()));
+const batch=()=>'B'+dataDate().replace(/-/g,'')+'-'+two(S.hist.length);
+const tag=q=>[lab('cat',q.cat),q.days+'天',q.n+'次',...(q.ch==='all'?[]:[lab('ch',q.ch)]),...(q.st==='all'?[]:[q.st==='sleep'?'沉睡':'活躍'])].join('_');
+const rowsOf=(l,b)=>l.map(m=>[m.id,tag(S.q),'v1.0',dataDate(),b]);
+const toast=s=>{$('toast').textContent=s;$('toast').hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>$('toast').hidden=true,3200)};
+const copy=async(s,ok)=>{try{await navigator.clipboard.writeText(s);toast(ok);return true}catch{toast('瀏覽器不允許複製，請再按一次');return false}};
+
+const field=k=>{const [t,o]=F[k];return `<fieldset aria-label="${t}"><b>${t}</b><div class="opts">${o.map(([v,l])=>`<label><input type="radio" name="${k}" id="${k}-${v}" value="${v}">${l}</label>`).join('')}</div></fieldset>`};
+$('strips').innerHTML=['cat','days','st'].map(field).join('')+`<details id="more"><summary>想找得更細？（可以不選）</summary>${field('n')+field('ch')}</details>`;
+$('strips').addEventListener('change',e=>{const k=e.target.name,v=F[k][1].find(o=>String(o[0])===e.target.value)[0];setQ({...S.q,[k]:v})});
+function setQ(q){S.q={...q};S.phase='idle';S.file=null;if(S.t&&!S.t.end)S.t.changes++;draw()}
+
+function action(n){
+ const block=(h,p,b='')=>`<div class="msg bad" role="alert"><strong>${h}</strong><span>${p}</span>${b}</div>`;
+ if(!S.q.cat)return '<p>先回答「他們買過什麼？」，就能看到人數。</p>';
+ if(S.phase==='busy')return '<button class="go" style="width:100%" disabled>正在準備名單…</button>';
+ if(S.phase==='done')return `<div class="msg" role="status"><strong>名單好了，共 ${S.file.n.toLocaleString()} 人</strong><span>下一步：把這份名單匯入你的會員系統。</span><div class="row">${(dl||!window.claude)?'<button class="go" data-a="save">下載名單</button>':''}<button data-a="copy">複製名單內容</button></div></div>`;
+ if(S.scn==='stale')return block(`資料有點舊了，先不要用`,`資料停在 ${dataDate()}，已經 ${age()} 天沒更新，可能會找錯人。你選的條件都還在。`,S.asked?'<span>已登記，更新後會通知你。</span>':'<button data-a="ask">更新後通知我</button>');
+ if(S.scn==='role')return block('你的帳號只能看，不能拿名單','請公司的管理員幫你開通。你選的條件都還在。',S.asked?'<span>申請已送出，等待管理員同意。</span>':'<button data-a="ask">請管理員開通</button>');
+ if(n<MIN)return block(`人數太少，不能拿名單`,`少於 ${MIN} 人可能會認出是誰。把時間拉長，或少選一個條件試試。`);
+ if(S.phase==='err')return block('名單沒有準備成功','不是你的問題，你選的條件都還在。','<button class="go" data-a="go">再試一次</button>');
+ return `<button class="go" data-a="go" style="width:100%">拿這 ${n.toLocaleString()} 人的名單</button>`;
+}
+function draw(){
+ const l=query(S.q),n=l.length;
+ for(const k in F)for(const [v] of F[k][1])$(k+'-'+v).checked=S.q[k]===v;
+ $('num').textContent=$('num2').textContent=S.q.cat?n.toLocaleString():'–';
+ $('say').textContent=S.q.cat?'找到'+text(S.q):'找到的會員';if(S.q.n>1||S.q.ch!=='all')$('more').open=true;
+ $('fun').innerHTML=[['你的全部會員',UP],['查得到購買紀錄的',M.length],['這次找到的',n]].map(([t,v])=>`<div><span>${t}</span><span>${v.toLocaleString()}（${(v/UP*100).toFixed(v%40?1:0)}%）</span><i style="--w:${v/UP*100}%"></i></div>`).join('');
+ $('fresh').textContent=`資料更新到 ${dataDate()}，每週一更新`;
+ $('act').innerHTML=action(n);
+ $('prev').innerHTML=n>=MIN?rowsOf(l.slice(0,3),batch()).map(r=>'<tr>'+r.map(c=>`<td>${esc(c)}</td>`).join('')+'</tr>').join(''):'<tr><td colspan="5">50 人以上才會顯示</td></tr>';
+ $('hist').innerHTML=S.hist.map((h,i)=>`<div class="h"><span>${text(h.q)}<br><span class="mute">${h.date} 拿的</span></span><strong>${h.n.toLocaleString()} 人</strong><button data-h="${i}">拿這週的新名單</button></div>`).reverse().join('');
+ const t=S.t;$('task').hidden=!t;
+ if(t){$('taskT').textContent=t.end?'任務完成，請把手機還給請你測試的人':'任務：找出最近 90 天買過保健品、但超過半年沒跟你買的會員，拿到名單';$('taskS').textContent=t.end?`用了 ${t.sec} 秒`:''}
+ $('startF').hidden=!!t;$('endF').hidden=!t;
+ if(t)$('runS').textContent=t.end?`已完成，用了 ${t.sec} 秒，條件${t.right?'正確':'不正確'}。`:'測試進行中。現在儲存會記為未完成。';
+ $('cases').innerHTML=CASES.map(([k,h,p])=>`<div class="case"><strong>${h}${S.scn===k?'（目前）':''}</strong><p class="mute">${p}</p><button data-c="${k}">試跑</button></div>`).join('');
+ $('logs').innerHTML=S.logs.length?S.logs.map(x=>`<div class="log"><strong>${esc(x.who)}：${x.pass?'通過':'未通過'}</strong><p class="mute">${esc(line(x))}</p>${x.quote?`<p>${esc(x.quote)}</p>`:''}</div>`).join(''):'<p>還沒有紀錄。完成第一次測試後會出現在這裡。</p>';
+}
+const line=x=>`${x.date}，情境：${x.scn}，${x.done?'完成 '+x.sec+' 秒':'未完成'}，改動條件 ${x.changes} 次，提示：${x.help}，最後條件：${x.cond}，${x.n} 人`;
+
+$('act').addEventListener('click',async e=>{const a=e.target.dataset.a;if(!a)return;
+ if(a==='ask'){S.asked=true;draw()}
+ if(a==='go'){S.phase='busy';draw();setTimeout(()=>{if(S.phase!=='busy')return;
+  if(S.scn==='fail'&&!S.failed){S.failed=true;S.phase='err';return draw()}
+  const l=query(S.q),b=batch();S.file={n:l.length,name:`crm_${S.q.cat}_${dataDate()}.csv`,csv:'\ufeff'+[['member_key','tag_name','tag_version','data_date','batch_id'],...rowsOf(l,b)].map(r=>r.join(',')).join('\r\n')};
+  S.hist.push({q:{...S.q},date:ymd(new Date()),n:l.length});S.phase='done';draw()},900)}
+ if(a==='copy'&&await copy(S.file.csv,'已複製名單'))finish();
+ if(a==='save')try{if(dl)await dl.save({filename:S.file.name,data:S.file.csv});else{const u=URL.createObjectURL(new Blob([S.file.csv],{type:'text/csv;charset=utf-8'})),x=document.createElement('a');x.href=u;x.download=S.file.name;document.body.append(x);x.click();x.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)}finish()}catch{toast('沒有下載完成，可以再按一次')}
+});
+function finish(){const t=S.t;if(!t||t.end)return;const q=S.q;t.end=Date.now();t.sec=Math.round((t.end-t.start)/1000);t.right=q.cat==='health'&&q.days===90&&q.n===1&&q.ch==='all'&&q.st==='sleep';draw();scrollTo(0,0)}
+$('hist').addEventListener('click',e=>{const i=e.target.dataset.h;if(i==null)return;setQ(S.hist[i].q);$('read').scrollIntoView()});
+$('p1').onclick=()=>setQ({...EMPTY,cat:'baby',n:3});
+$('p2').onclick=()=>setQ({...EMPTY,cat:'health',ch:'drug'});
+$('clr').onclick=()=>setQ(EMPTY);
+$('jump').onclick=()=>$('read').scrollIntoView();
+const scene=k=>{S.scn=k;S.phase='idle';S.failed=S.asked=false;S.file=null};
+$('cases').addEventListener('click',e=>{const k=e.target.dataset.c;if(!k)return;scene(k);if(!S.q.cat)S.q={...EMPTY,cat:'health'};draw();location.hash='list'});
+$('start').onclick=()=>{S.t={who:$('who').value.trim()||'未命名受測者',start:Date.now(),changes:0};scene('ok');S.q={...EMPTY};draw();location.hash='list'};
+const endTest=()=>{S.t=null;$('who').value=$('quote').value='';$('help').selectedIndex=0;draw()};
+$('drop').onclick=endTest;
+$('save').onclick=()=>{const t=S.t,help=$('help').value,done=!!t.end;S.logs.unshift({who:t.who,date:ymd(new Date()),scn:CASES.find(c=>c[0]===S.scn)[1],done,sec:t.sec,changes:t.changes,help,quote:$('quote').value.trim(),cond:S.q.cat?text(S.q):'未選擇',n:query(S.q).length,pass:done&&t.right&&t.sec<=180&&help==='沒有'});
+ try{localStorage.setItem('proto-logs',JSON.stringify(S.logs))}catch{}endTest();toast('已儲存')};
+$('copyL').onclick=()=>S.logs.length?copy(S.logs.map(x=>`${x.who}：${x.pass?'通過':'未通過'}\n${line(x)}\n回饋：${x.quote||'無'}`).join('\n\n'),'已複製測試紀錄'):toast('還沒有紀錄');
+function route(){const h=location.hash==='#host';$('host-view').hidden=!h;$('list-view').hidden=h;$('nav').hidden=!h;scrollTo(0,0)}
+addEventListener('hashchange',route);
+const io=new IntersectionObserver(e=>$('bar').style.visibility=e[0].isIntersecting?'hidden':'visible',{threshold:.3});io.observe($('read'));
+const hot=window.claude?.hot;
+const boot=d=>{if(d?.S){S={...S,...d.S};if(S.phase==='busy')S.phase='idle';$('who').value=d.who||'';$('quote').value=d.quote||'';$('help').value=d.help||'沒有'}draw();route()};
+draw();route();
+hot?.snapshot?.(()=>({S,who:$('who').value,quote:$('quote').value,help:$('help').value}));
+hot?.ready?hot.ready(boot):boot(hot?.data);
+window.claude?.use?.('downloads').then(d=>{dl=d;if(d)draw()}).catch(()=>{});
+}
+</script>
+</body>
+</html>
